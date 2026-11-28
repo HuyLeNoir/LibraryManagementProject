@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter, RouterView } from "vue-router";
 import {
     BookOpen,
     Building2,
@@ -10,6 +10,7 @@ import {
     Users,
     UserCog,
     ChartColumn,
+    ArrowLeft,
 } from "@lucide/vue";
 import { useAuthStore } from "@/stores/auth";
 import { Button } from "@/components/ui/button";
@@ -25,21 +26,31 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarInset,
-    SidebarProvider,
     SidebarTrigger,
+    useSidebar,
+    SidebarProvider,
 } from "@/components/ui/sidebar";
-
 const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 const dashboardItems = [{ to: "/staff/dashboard", label: "Admin Dashboard", icon: ChartColumn }];
+
+const handleBack = () => {
+    // Kiểm tra xem trong lịch sử Vue Router có trang trước đó không
+    if (window.history.state?.back) {
+        router.back();
+    } else {
+        // Nếu mở trực tiếp ở tab mới (không có history), điều hướng về trang danh sách mặc định
+        router.push("/staff/dashboard");
+    }
+};
 const navItems = computed(() => {
     if (authStore.isStaff) {
         return [
             { to: "/staff/books", label: "Sách", icon: BookOpen },
             { to: "/staff/publishers", label: "Nhà xuất bản", icon: Building2 },
             { to: "/staff/borrows", label: "Mượn sách", icon: ClipboardList },
-            { to: "/staff/readers", label: "Độc giả", icon: Users },
+            { to: "/staff/readers", label: "Đọc giả", icon: Users },
             { to: "/staff/employees", label: "Nhân viên", icon: UserCog },
         ];
     }
@@ -61,9 +72,9 @@ function handleLogout() {
 </script>
 
 <template>
-    <SidebarProvider v-if="authStore.isAuthenticated">
+    <SidebarProvider>
         <!-- 1. Sidebar nằm bên trái (con trực tiếp của SidebarProvider) -->
-        <Sidebar collapsible="icon">
+        <Sidebar variant="sidebar" collapsible="icon">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -123,8 +134,9 @@ function handleLogout() {
             </SidebarContent>
 
             <SidebarFooter>
-                <SidebarTrigger class="cursor-pointer" />
                 <SidebarMenu>
+                    <SidebarTrigger class="cursor-pointer" />
+
                     <SidebarMenuItem>
                         <SidebarMenuButton tooltip="Đăng xuất" @click="handleLogout">
                             <LogOut />
@@ -137,57 +149,43 @@ function handleLogout() {
 
         <!-- 2. Toàn bộ phần bên phải nằm gọn trong SidebarInset -->
         <SidebarInset>
-            <!-- <header
-                class="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-6"
-            >
-                <div class="flex items-center gap-3">
-                    <SidebarTrigger class="-ml-1" />
-                    <div class="h-4 w-px bg-border" />
-                    <span class="text-sm font-medium text-foreground">
-                        {{ navItems.find((i) => i.to === route.path)?.label || "Thư Viện" }}
-                    </span>
+            <main class="flex-1 px-4 py-6 space-y-2.5 sm:px-6">
+                <div class="px-6">
+                    <Button variant="default" size="icon" @click="handleBack">
+                        <ArrowLeft class="w-3.5 h-3.5"></ArrowLeft>
+                    </Button>
                 </div>
-
-                <Button variant="outline" size="sm" @click="handleLogout">
-                    <LogOut class="h-4 w-4" />
-                    <span class="hidden sm:inline">Đăng xuất</span>
-                </Button>
-            </header> -->
-
-            <main class="flex-1 px-4 py-6 sm:px-6">
-                <div class="mx-auto max-w-7xl">
-                    <slot />
-                </div>
+                <RouterView />
             </main>
         </SidebarInset>
-    </SidebarProvider>
 
-    <div v-else class="min-h-screen bg-background text-foreground">
-        <header class="sticky top-0 z-30 border-b border-border bg-card">
-            <div
-                class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6"
-            >
-                <RouterLink
-                    to="/books"
-                    class="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground"
+        <div v-if="!authStore.isAuthenticated" class="min-h-screen bg-background text-foreground">
+            <header class="sticky top-0 z-30 border-b border-border bg-card">
+                <div
+                    class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6"
                 >
-                    <BookOpen class="h-5 w-5" />
-                    <span>Thư Viện</span>
-                </RouterLink>
+                    <RouterLink
+                        to="/books"
+                        class="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground"
+                    >
+                        <BookOpen class="h-5 w-5" />
+                        <span>Thư Viện</span>
+                    </RouterLink>
 
-                <div class="flex items-center gap-2">
-                    <Button variant="outline" size="sm" as-child>
-                        <RouterLink to="/login">Đăng nhập</RouterLink>
-                    </Button>
-                    <Button size="sm" as-child>
-                        <RouterLink to="/register">Đăng ký</RouterLink>
-                    </Button>
+                    <div class="flex items-center gap-2">
+                        <Button variant="outline" size="sm" as-child>
+                            <RouterLink to="/login">Đăng nhập</RouterLink>
+                        </Button>
+                        <Button size="sm" as-child>
+                            <RouterLink to="/register">Đăng ký</RouterLink>
+                        </Button>
+                    </div>
                 </div>
-            </div>
-        </header>
+            </header>
 
-        <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-            <slot />
-        </main>
-    </div>
+            <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+                <slot />
+            </main>
+        </div>
+    </SidebarProvider>
 </template>

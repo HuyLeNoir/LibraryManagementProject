@@ -2,11 +2,12 @@ import { AppError } from "../utils/appError.js";
 import { PaginatedData } from "../types/api.types.js";
 import { SachModel, ISachDocument } from "../models/sach.model.js";
 import { CreateSachPayload, UpdateSachPayload } from "../types/dto.types.js";
-import { Sach } from "../types/types.js";
+import { Sach, TinhTrangMuonSach } from "../types/types.js";
 import fs from "fs";
 import path from "path";
 import { escapeRegex } from "../utils/utils.js";
 import { createSachSchema, parsePayload, updateSachSchema } from "../validators/schemas.js";
+import { TheoDoiMuonSachModel } from "../models/theodoimuonsach.model.js";
 export interface SachWithNXB extends Sach {
     TENNXB: string;
 }
@@ -20,6 +21,7 @@ interface DanhSachSach {
     DS_Sach: SachWithNXB[];
     pagination: PaginatedData;
 }
+
 function removeLocalFile(filePath?: string) {
     if (!filePath || !filePath.startsWith("/uploads/")) return;
     const fullPath = path.join(process.cwd(), filePath);
@@ -173,4 +175,5 @@ export class SachService {
         removeLocalFile(deletedSach.BIASACH);
         return this.toSach(deletedSach);
     }
+    //working
 }

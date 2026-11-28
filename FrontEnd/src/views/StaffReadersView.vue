@@ -105,7 +105,7 @@ async function fetchReaders(page = 1) {
         if (res.pagination) pagination.value = res.pagination;
     } catch (error) {
         errorMessage.value =
-            error instanceof Error ? error.message : "Không thể tải danh sách độc giả";
+            error instanceof Error ? error.message : "Không thể tải danh sách đọc giả";
     } finally {
         isLoading.value = false;
     }
@@ -164,7 +164,7 @@ const onSubmit = handleSubmit(async (values) => {
         formDialogOpen.value = false;
         await fetchReaders(pagination.value.page);
     } catch (error) {
-        formError.value = error instanceof Error ? error.message : "Lưu độc giả thất bại";
+        formError.value = error instanceof Error ? error.message : "Lưu đọc giả thất bại";
     }
 });
 
@@ -181,7 +181,7 @@ async function confirmDelete() {
         deleteDialogOpen.value = false;
         await fetchReaders(pagination.value.page);
     } catch (error) {
-        errorMessage.value = error instanceof Error ? error.message : "Xóa độc giả thất bại";
+        errorMessage.value = error instanceof Error ? error.message : "Xóa đọc giả thất bại";
     } finally {
         isDeleting.value = false;
     }
@@ -193,177 +193,121 @@ onMounted(() => {
 </script>
 
 <template>
-    <StaffLayout>
-        <div class="space-y-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 class="text-2xl font-semibold tracking-tight">Quản lý độc giả</h1>
-                    <p class="text-sm text-muted-foreground">
-                        Quản lý tài khoản và thông tin độc giả
-                    </p>
-                </div>
-
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <form class="flex gap-2" @submit.prevent="fetchReaders(1)">
-                        <div class="relative w-full sm:w-64">
-                            <Search
-                                class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground"
-                            />
-                            <Input
-                                v-model="keyword"
-                                placeholder="Tìm mã hoặc tên độc giả..."
-                                class="pl-8"
-                            />
-                        </div>
-                        <Button type="submit" variant="outline">Tìm</Button>
-                    </form>
-                    <Button @click="openCreateDialog">
-                        <Plus class="h-4 w-4" />
-                        Thêm độc giả
-                    </Button>
-                </div>
+    <div class="space-y-6 px-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Quản lý đọc giả</h1>
+                <p class="text-sm text-muted-foreground">Quản lý tài khoản và thông tin đọc giả</p>
             </div>
 
-            <Alert v-if="errorMessage" variant="destructive">
-                <AlertCircle class="h-4 w-4" />
-                <AlertDescription>{{ errorMessage }}</AlertDescription>
-            </Alert>
-
-            <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
-                <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <form class="flex gap-2" @submit.prevent="fetchReaders(1)">
+                    <div class="relative w-full sm:w-64">
+                        <Search class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            v-model="keyword"
+                            placeholder="Tìm mã hoặc tên đọc giả..."
+                            class="pl-8"
+                        />
+                    </div>
+                    <Button type="submit" variant="outline">Tìm</Button>
+                </form>
+                <Button @click="openCreateDialog">
+                    <Plus class="h-4 w-4" />
+                    Thêm đọc giả
+                </Button>
             </div>
-
-            <div
-                v-else-if="readers.length === 0"
-                class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
-            >
-                <Users class="mb-3 h-10 w-10 text-muted-foreground" />
-                <p class="text-base font-medium">Chưa có độc giả nào</p>
-            </div>
-
-            <div v-else class="rounded-lg border border-border bg-card">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Mã ĐG</TableHead>
-                            <TableHead>Họ và tên</TableHead>
-                            <TableHead>Phái</TableHead>
-                            <TableHead>Ngày sinh</TableHead>
-                            <TableHead>Điện thoại</TableHead>
-                            <TableHead>Địa chỉ</TableHead>
-                            <TableHead class="text-right">Thao tác</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="item in readers" :key="item.MADOCGIA">
-                            <TableCell class="font-medium">{{ item.MADOCGIA }}</TableCell>
-                            <TableCell>{{ item.HOLOT }} {{ item.TEN }}</TableCell>
-                            <TableCell>{{ item.PHAI }}</TableCell>
-                            <TableCell>{{ formatDate(item.NGAYSINH) }}</TableCell>
-                            <TableCell>{{ item.DIENTHOAI }}</TableCell>
-                            <TableCell>{{ item.DIACHI }}</TableCell>
-                            <TableCell class="text-right">
-                                <div class="flex justify-end gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openEditDialog(item)"
-                                    >
-                                        <Pencil class="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openDeleteDialog(item)"
-                                    >
-                                        <Trash2 class="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-
-            <PaginationBar :pagination="pagination" @change="fetchReaders" />
         </div>
 
-        <Dialog v-model:open="formDialogOpen">
-            <DialogContent class="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>
-                        {{ isEditing ? `Cập nhật độc giả (${editingId})` : "Thêm độc giả mới" }}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {{
-                            isEditing
-                                ? "Cập nhật thông tin độc giả."
-                                : "Mã độc giả sẽ được hệ thống tự động tạo."
-                        }}
-                    </DialogDescription>
-                </DialogHeader>
+        <Alert v-if="errorMessage" variant="destructive">
+            <AlertCircle class="h-4 w-4" />
+            <AlertDescription>{{ errorMessage }}</AlertDescription>
+        </Alert>
 
-                <Alert v-if="formError" variant="destructive">
-                    <AlertCircle class="h-4 w-4" />
-                    <AlertDescription>{{ formError }}</AlertDescription>
-                </Alert>
+        <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
+            <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+        </div>
 
-                <form class="space-y-4" @submit="onSubmit">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <FormField v-slot="{ componentField }" name="HOLOT">
-                            <FormItem>
-                                <FormLabel>Họ lót</FormLabel>
-                                <FormControl>
-                                    <Input v-bind="componentField" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
+        <div
+            v-else-if="readers.length === 0"
+            class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
+        >
+            <Users class="mb-3 h-10 w-10 text-muted-foreground" />
+            <p class="text-base font-medium">Chưa có đọc giả nào</p>
+        </div>
 
-                        <FormField v-slot="{ componentField }" name="TEN">
-                            <FormItem>
-                                <FormLabel>Tên</FormLabel>
-                                <FormControl>
-                                    <Input v-bind="componentField" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
-                    </div>
+        <div v-else class="rounded-lg border border-border bg-card">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Mã ĐG</TableHead>
+                        <TableHead>Họ và tên</TableHead>
+                        <TableHead>Phái</TableHead>
+                        <TableHead>Ngày sinh</TableHead>
+                        <TableHead>Điện thoại</TableHead>
+                        <TableHead>Địa chỉ</TableHead>
+                        <TableHead class="text-right">Thao tác</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow v-for="item in readers" :key="item.MADOCGIA">
+                        <TableCell class="font-medium">{{ item.MADOCGIA }}</TableCell>
+                        <TableCell>{{ item.HOLOT }} {{ item.TEN }}</TableCell>
+                        <TableCell>{{ item.PHAI }}</TableCell>
+                        <TableCell>{{ formatDate(item.NGAYSINH) }}</TableCell>
+                        <TableCell>{{ item.DIENTHOAI }}</TableCell>
+                        <TableCell>{{ item.DIACHI }}</TableCell>
+                        <TableCell class="text-right">
+                            <div class="flex justify-end gap-1">
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openEditDialog(item)"
+                                >
+                                    <Pencil class="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openDeleteDialog(item)"
+                                >
+                                    <Trash2 class="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+        </div>
 
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <FormField v-slot="{ componentField }" name="NGAYSINH">
-                            <FormItem>
-                                <FormLabel>Ngày sinh</FormLabel>
-                                <FormControl>
-                                    <Input type="date" v-bind="componentField" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
+        <PaginationBar :pagination="pagination" @change="fetchReaders" />
+    </div>
 
-                        <FormField v-slot="{ componentField }" name="PHAI">
-                            <FormItem>
-                                <FormLabel>Phái</FormLabel>
-                                <Select v-bind="componentField">
-                                    <FormControl>
-                                        <SelectTrigger class="w-full">
-                                            <SelectValue placeholder="Chọn phái" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="Nam">Nam</SelectItem>
-                                        <SelectItem value="Nữ">Nữ</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
-                    </div>
+    <Dialog v-model:open="formDialogOpen">
+        <DialogContent class="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>
+                    {{ isEditing ? `Cập nhật đọc giả (${editingId})` : "Thêm đọc giả mới" }}
+                </DialogTitle>
+                <DialogDescription>
+                    {{
+                        isEditing
+                            ? "Cập nhật thông tin đọc giả."
+                            : "Mã đọc giả sẽ được hệ thống tự động tạo."
+                    }}
+                </DialogDescription>
+            </DialogHeader>
 
-                    <FormField v-slot="{ componentField }" name="DIENTHOAI">
+            <Alert v-if="formError" variant="destructive">
+                <AlertCircle class="h-4 w-4" />
+                <AlertDescription>{{ formError }}</AlertDescription>
+            </Alert>
+
+            <form class="space-y-4" @submit="onSubmit">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <FormField v-slot="{ componentField }" name="HOLOT">
                         <FormItem>
-                            <FormLabel>Số điện thoại</FormLabel>
+                            <FormLabel>Họ lót</FormLabel>
                             <FormControl>
                                 <Input v-bind="componentField" />
                             </FormControl>
@@ -371,65 +315,107 @@ onMounted(() => {
                         </FormItem>
                     </FormField>
 
-                    <FormField v-slot="{ componentField }" name="DIACHI">
+                    <FormField v-slot="{ componentField }" name="TEN">
                         <FormItem>
-                            <FormLabel>Địa chỉ</FormLabel>
+                            <FormLabel>Tên</FormLabel>
                             <FormControl>
                                 <Input v-bind="componentField" />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                     </FormField>
+                </div>
 
-                    <FormField v-slot="{ componentField }" name="PASSWORD">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <FormField v-slot="{ componentField }" name="NGAYSINH">
                         <FormItem>
-                            <FormLabel>
-                                {{
-                                    isEditing ? "Mật khẩu mới (để trống nếu không đổi)" : "Mật khẩu"
-                                }}
-                            </FormLabel>
+                            <FormLabel>Ngày sinh</FormLabel>
                             <FormControl>
-                                <Input
-                                    type="password"
-                                    placeholder="Tối thiểu 6 ký tự"
-                                    v-bind="componentField"
-                                />
+                                <Input type="date" v-bind="componentField" />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                     </FormField>
 
-                    <DialogFooter class="gap-2 sm:gap-0">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            :disabled="isSubmitting"
-                            @click="formDialogOpen = false"
-                        >
-                            Hủy
-                        </Button>
-                        <Button type="submit" :disabled="isSubmitting">
-                            {{
-                                isSubmitting
-                                    ? "Đang lưu..."
-                                    : isEditing
-                                      ? "Lưu thay đổi"
-                                      : "Tạo mới"
-                            }}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+                    <FormField v-slot="{ componentField }" name="PHAI">
+                        <FormItem>
+                            <FormLabel>Phái</FormLabel>
+                            <Select v-bind="componentField">
+                                <FormControl>
+                                    <SelectTrigger class="w-full">
+                                        <SelectValue placeholder="Chọn phái" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="Nam">Nam</SelectItem>
+                                    <SelectItem value="Nữ">Nữ</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
+                </div>
 
-        <ConfirmDialog
-            v-model:open="deleteDialogOpen"
-            title="Xác nhận xóa độc giả"
-            :description="`Bạn có chắc chắn muốn xóa độc giả ${deletingItem?.HOLOT || ''} ${deletingItem?.TEN || ''} (${deletingItem?.MADOCGIA || ''})?`"
-            confirm-text="Xóa"
-            :destructive="true"
-            :loading="isDeleting"
-            @confirm="confirmDelete"
-        />
-    </StaffLayout>
+                <FormField v-slot="{ componentField }" name="DIENTHOAI">
+                    <FormItem>
+                        <FormLabel>Số điện thoại</FormLabel>
+                        <FormControl>
+                            <Input v-bind="componentField" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <FormField v-slot="{ componentField }" name="DIACHI">
+                    <FormItem>
+                        <FormLabel>Địa chỉ</FormLabel>
+                        <FormControl>
+                            <Input v-bind="componentField" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <FormField v-slot="{ componentField }" name="PASSWORD">
+                    <FormItem>
+                        <FormLabel>
+                            {{ isEditing ? "Mật khẩu mới (để trống nếu không đổi)" : "Mật khẩu" }}
+                        </FormLabel>
+                        <FormControl>
+                            <Input
+                                type="password"
+                                placeholder="Tối thiểu 6 ký tự"
+                                v-bind="componentField"
+                            />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <DialogFooter class="gap-2 sm:gap-0">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="isSubmitting"
+                        @click="formDialogOpen = false"
+                    >
+                        Hủy
+                    </Button>
+                    <Button type="submit" :disabled="isSubmitting">
+                        {{ isSubmitting ? "Đang lưu..." : isEditing ? "Lưu thay đổi" : "Tạo mới" }}
+                    </Button>
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
+
+    <ConfirmDialog
+        v-model:open="deleteDialogOpen"
+        title="Xác nhận xóa đọc giả"
+        :description="`Bạn có chắc chắn muốn xóa đọc giả ${deletingItem?.HOLOT || ''} ${deletingItem?.TEN || ''} (${deletingItem?.MADOCGIA || ''})?`"
+        confirm-text="Xóa"
+        :destructive="true"
+        :loading="isDeleting"
+        @confirm="confirmDelete"
+    />
 </template>

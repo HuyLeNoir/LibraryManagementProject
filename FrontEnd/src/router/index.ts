@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import type { UserRole } from "@/types";
+import StaffLayout from "@/components/common/StaffLayout.vue";
 
 const routes: RouteRecordRaw[] = [
     {
@@ -38,37 +39,41 @@ const routes: RouteRecordRaw[] = [
     },
     {
         path: "/staff",
-        redirect: "/staff/books",
-    },
-    {
-        path: "/staff/books",
-        name: "StaffBooks",
-        component: () => import("@/views/StaffBooksView.vue"),
+        component: StaffLayout,
         meta: { requiresAuth: true, roles: ["nhanvien"] as UserRole[] },
-    },
-    {
-        path: "/staff/publishers",
-        name: "StaffPublishers",
-        component: () => import("@/views/StaffPublishersView.vue"),
-        meta: { requiresAuth: true, roles: ["nhanvien"] as UserRole[] },
-    },
-    {
-        path: "/staff/readers",
-        name: "StaffReaders",
-        component: () => import("@/views/StaffReadersView.vue"),
-        meta: { requiresAuth: true, roles: ["nhanvien"] as UserRole[] },
-    },
-    {
-        path: "/staff/employees",
-        name: "StaffEmployees",
-        component: () => import("@/views/StaffEmployeesView.vue"),
-        meta: { requiresAuth: true, roles: ["nhanvien"] as UserRole[] },
-    },
-    {
-        path: "/staff/borrows",
-        name: "StaffBorrows",
-        component: () => import("@/views/StaffBorrowsView.vue"),
-        meta: { requiresAuth: true, roles: ["nhanvien"] as UserRole[] },
+        children: [
+            { path: "", redirect: "/staff/dashboard" },
+            {
+                path: "dashboard",
+                name: "admin-dashboard",
+                component: () => import("@/views/AdminDashboardView.vue"),
+            },
+            {
+                path: "books",
+                name: "StaffBooks",
+                component: () => import("@/views/StaffBooksView.vue"),
+            },
+            {
+                path: "publishers",
+                name: "StaffPublishers",
+                component: () => import("@/views/StaffPublishersView.vue"),
+            },
+            {
+                path: "readers",
+                name: "StaffReaders",
+                component: () => import("@/views/StaffReadersView.vue"),
+            },
+            {
+                path: "employees",
+                name: "StaffEmployees",
+                component: () => import("@/views/StaffEmployeesView.vue"),
+            },
+            {
+                path: "borrows",
+                name: "StaffBorrows",
+                component: () => import("@/views/StaffBorrowsView.vue"),
+            },
+        ],
     },
     {
         path: "/forbidden",

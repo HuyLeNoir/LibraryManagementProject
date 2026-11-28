@@ -106,7 +106,7 @@ export class TheoDoiMuonSachController {
 
             res.status(200).json({
                 success: true,
-                message: `Lấy danh sách mượn sách của độc giả ${maDocGia} thành công`,
+                message: `Lấy danh sách mượn sách của đọc giả ${maDocGia} thành công`,
                 data: result?.DS_Muon ?? [],
                 pagination: result?.pagination,
             });

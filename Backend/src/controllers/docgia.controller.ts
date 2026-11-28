@@ -59,7 +59,7 @@ export class DocGiaController {
 
             res.status(201).json({
                 success: true,
-                message: "Thêm độc giả thành công",
+                message: "Thêm đọc giả thành công",
                 data: newDocGia,
             });
         } catch (error) {
@@ -81,7 +81,7 @@ export class DocGiaController {
 
             res.status(200).json({
                 success: true,
-                message: "Cập nhật độc giả thành công",
+                message: "Cập nhật đọc giả thành công",
                 data: updatedDocGia,
             });
         } catch (error) {
@@ -102,7 +102,7 @@ export class DocGiaController {
 
             res.status(200).json({
                 success: true,
-                message: "Xóa độc giả thành công",
+                message: "Xóa đọc giả thành công",
                 data: deletedDocGia,
             });
         } catch (error) {

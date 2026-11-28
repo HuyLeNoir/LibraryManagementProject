@@ -36,13 +36,25 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { useRoute } from "vue-router";
 
 const borrows = ref<TheoDoiMuonSach[]>([]);
 const pagination = ref<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 1 });
 const keyword = ref("");
-const selectedStatus = ref<string>("ALL");
 const isLoading = ref(false);
 const errorMessage = ref("");
+
+type TinhTrangKey = keyof typeof TinhTrangMuonSach;
+
+const route = useRoute();
+function parseTinhTrangFromQuery(queryValue: unknown): string {
+    if (typeof queryValue === "string" && queryValue in TinhTrangMuonSach) {
+        return TinhTrangMuonSach[queryValue as TinhTrangKey]; // Trả về 'đang chờ duyệt'
+    }
+    return "ALL";
+}
+const queryTinhTrang = (route.query.tinhTrang ?? route.query.TinhTrang) as string | undefined;
+const selectedStatus = ref<string>(parseTinhTrangFromQuery(queryTinhTrang));
 
 const statusOptions = Object.values(TinhTrangMuonSach);
 
@@ -109,266 +121,262 @@ onMounted(() => {
 </script>
 
 <template>
-    <StaffLayout>
-        <div class="space-y-6">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <h1 class="text-2xl font-semibold tracking-tight">Theo dõi mượn sách</h1>
-                    <p class="text-sm text-muted-foreground">
-                        Quản lý và cập nhật trạng thái mượn/trả sách
-                    </p>
-                </div>
+    <div class="space-y-6 px-6">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Theo dõi mượn sách</h1>
+                <p class="text-sm text-muted-foreground">
+                    Quản lý và cập nhật trạng thái mượn/trả sách
+                </p>
+            </div>
 
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <form class="flex gap-2" @submit.prevent="fetchBorrows(1)">
-                        <div class="relative w-full sm:w-56">
-                            <Search
-                                class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground"
-                            />
-                            <Input
-                                v-model="keyword"
-                                placeholder="Tìm mã, tên sách, độc giả..."
-                                class="pl-8"
-                            />
-                        </div>
-                        <Button type="submit" variant="outline">Tìm</Button>
-                    </form>
-
-                    <div class="w-full sm:w-52">
-                        <Select v-model="selectedStatus" @update:model-value="fetchBorrows(1)">
-                            <SelectTrigger class="w-full">
-                                <SelectValue placeholder="Lọc trạng thái" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
-                                <SelectItem
-                                    v-for="status in statusOptions"
-                                    :key="status"
-                                    :value="status"
-                                >
-                                    {{ status }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <form class="flex gap-2" @submit.prevent="fetchBorrows(1)">
+                    <div class="relative w-full sm:w-56">
+                        <Search class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            v-model="keyword"
+                            placeholder="Tìm mã, tên sách, đọc giả..."
+                            class="pl-8"
+                        />
                     </div>
+                    <Button type="submit" variant="outline">Tìm</Button>
+                </form>
+
+                <div class="w-full sm:w-52">
+                    <Select v-model="selectedStatus" @update:model-value="fetchBorrows(1)">
+                        <SelectTrigger class="w-full">
+                            <SelectValue placeholder="Lọc trạng thái" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
+                            <SelectItem
+                                v-for="status in statusOptions"
+                                :key="status"
+                                :value="status"
+                            >
+                                {{ status }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
-
-            <Alert v-if="errorMessage" variant="destructive">
-                <AlertCircle class="h-4 w-4" />
-                <AlertDescription>{{ errorMessage }}</AlertDescription>
-            </Alert>
-
-            <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
-                <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
-            </div>
-
-            <div
-                v-else-if="borrows.length === 0"
-                class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
-            >
-                <ClipboardList class="mb-3 h-10 w-10 text-muted-foreground" />
-                <p class="text-base font-medium">Không có phiếu mượn nào</p>
-            </div>
-
-            <div v-else class="rounded-lg border border-border bg-card">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Độc giả</TableHead>
-                            <TableHead>Sách</TableHead>
-                            <TableHead>Ngày mượn</TableHead>
-                            <TableHead>Ngày trả</TableHead>
-                            <TableHead>Trạng thái</TableHead>
-                            <TableHead class="text-right">Thao tác</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow
-                            class="cursor-pointerr"
-                            v-for="item in borrows"
-                            :key="`${item.MADOCGIA}-${item.MASACH}`"
-                        >
-                            <TableCell>
-                                <div class="font-medium">{{ item.MADOCGIA }}</div>
-                                <div class="text-xs text-muted-foreground">
-                                    {{ item.TENDOCGIA || "—" }}
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <div class="font-medium">{{ item.MASACH }}</div>
-                                <div class="text-xs text-muted-foreground">
-                                    {{ item.TENSACH || "—" }}
-                                </div>
-                            </TableCell>
-                            <TableCell>{{ formatDate(item.NGAYMUON) }}</TableCell>
-                            <TableCell>{{ formatDate(item.NGAYTRA) }}</TableCell>
-                            <TableCell>
-                                <StatusBadge :status="item.TINHTRANG" />
-                            </TableCell>
-                            <TableCell class="text-right">
-                                <div class="flex justify-end items-center gap-1">
-                                    <div
-                                        v-if="item.TINHTRANG == TinhTrangMuonSach.DangChoDuyet"
-                                        class="flex gap-1"
-                                    >
-                                        <Button
-                                            variant="outline"
-                                            size="xs"
-                                            class="cursor-pointer"
-                                            @click="
-                                                () => {
-                                                    muonSachAPI.approve(item.MADOCGIA, item.MASACH);
-                                                    fetchBorrows(1);
-                                                }
-                                            "
-                                        >
-                                            Duyệt
-                                        </Button>
-                                        <Button
-                                            variant="destructive"
-                                            size="xs"
-                                            class="cursor-pointer"
-                                            @click="
-                                                () => {
-                                                    muonSachAPI.reject(item.MADOCGIA, item.MASACH);
-                                                    fetchBorrows(1);
-                                                }
-                                            "
-                                        >
-                                            Từ chối
-                                        </Button>
-                                    </div>
-                                    <Button
-                                        v-if="item.TINHTRANG == TinhTrangMuonSach.ChoNhanSach"
-                                        class="cursor-pointer"
-                                        variant="outline"
-                                        @click="
-                                            () => {
-                                                muonSachAPI.receive(item.MADOCGIA, item.MASACH);
-                                                fetchBorrows(1);
-                                            }
-                                        "
-                                        size="xs"
-                                    >
-                                        Xác nhận đã nhận sách
-                                    </Button>
-                                    <Button
-                                        class="cursor-pointer"
-                                        v-else-if="
-                                            item.TINHTRANG == TinhTrangMuonSach.DangMuon ||
-                                            item.TINHTRANG == TinhTrangMuonSach.DangMuonQuaThoiHan
-                                        "
-                                        variant="outline"
-                                        @click="
-                                            () => {
-                                                muonSachAPI.return(item.MADOCGIA, item.MASACH);
-                                                fetchBorrows(1);
-                                            }
-                                        "
-                                        size="xs"
-                                    >
-                                        Xác nhận đã trả sách
-                                    </Button>
-                                    <Button
-                                        class="cursor-pointer"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openDeleteDialog(item)"
-                                    >
-                                        <Trash2 class="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-
-            <PaginationBar :pagination="pagination" @change="fetchBorrows" />
         </div>
 
-        <Dialog v-model:open="detailDialogOpen">
-            <DialogContent class="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>
-                        Chi tiết phiếu mượn ({{ selectedBorrow?.MADOCGIA }} -
-                        {{ selectedBorrow?.MASACH }})
-                    </DialogTitle>
-                    <DialogDescription>
-                        Thông tin trạng thái, ngày mượn/trả và tiền phạt.
-                    </DialogDescription>
-                </DialogHeader>
+        <Alert v-if="errorMessage" variant="destructive">
+            <AlertCircle class="h-4 w-4" />
+            <AlertDescription>{{ errorMessage }}</AlertDescription>
+        </Alert>
 
-                <div v-if="selectedBorrow" class="space-y-4">
+        <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
+            <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+        </div>
+
+        <div
+            v-else-if="borrows.length === 0"
+            class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
+        >
+            <ClipboardList class="mb-3 h-10 w-10 text-muted-foreground" />
+            <p class="text-base font-medium">Không có phiếu mượn nào</p>
+        </div>
+
+        <div v-else class="rounded-lg border border-border bg-card">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Đọc giả</TableHead>
+                        <TableHead>Sách</TableHead>
+                        <TableHead>Ngày mượn</TableHead>
+                        <TableHead>Ngày trả</TableHead>
+                        <TableHead>Trạng thái</TableHead>
+                        <TableHead class="text-right">Thao tác</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow
+                        class="cursor-pointerr"
+                        v-for="item in borrows"
+                        :key="`${item.MADOCGIA}-${item.MASACH}`"
+                    >
+                        <TableCell>
+                            <div class="font-medium">{{ item.MADOCGIA }}</div>
+                            <div class="text-xs text-muted-foreground">
+                                {{ item.TENDOCGIA || "—" }}
+                            </div>
+                        </TableCell>
+                        <TableCell>
+                            <div class="font-medium">{{ item.MASACH }}</div>
+                            <div class="text-xs text-muted-foreground">
+                                {{ item.TENSACH || "—" }}
+                            </div>
+                        </TableCell>
+                        <TableCell>{{ formatDate(item.NGAYMUON) }}</TableCell>
+                        <TableCell>{{ formatDate(item.NGAYTRA) }}</TableCell>
+                        <TableCell>
+                            <StatusBadge :status="item.TINHTRANG" />
+                        </TableCell>
+                        <TableCell class="text-right">
+                            <div class="flex justify-end items-center gap-1">
+                                <div
+                                    v-if="item.TINHTRANG == TinhTrangMuonSach.DangChoDuyet"
+                                    class="flex gap-1"
+                                >
+                                    <Button
+                                        variant="outline"
+                                        size="xs"
+                                        class="cursor-pointer"
+                                        @click="
+                                            () => {
+                                                muonSachAPI.approve(item.MADOCGIA, item.MASACH);
+                                                fetchBorrows(1);
+                                            }
+                                        "
+                                    >
+                                        Duyệt
+                                    </Button>
+                                    <Button
+                                        variant="destructive"
+                                        size="xs"
+                                        class="cursor-pointer"
+                                        @click="
+                                            () => {
+                                                muonSachAPI.reject(item.MADOCGIA, item.MASACH);
+                                                fetchBorrows(1);
+                                            }
+                                        "
+                                    >
+                                        Từ chối
+                                    </Button>
+                                </div>
+                                <Button
+                                    v-if="item.TINHTRANG == TinhTrangMuonSach.ChoNhanSach"
+                                    class="cursor-pointer"
+                                    variant="outline"
+                                    @click="
+                                        () => {
+                                            muonSachAPI.receive(item.MADOCGIA, item.MASACH);
+                                            fetchBorrows(1);
+                                        }
+                                    "
+                                    size="xs"
+                                >
+                                    Xác nhận đã nhận sách
+                                </Button>
+                                <Button
+                                    class="cursor-pointer"
+                                    v-else-if="
+                                        item.TINHTRANG == TinhTrangMuonSach.DangMuon ||
+                                        item.TINHTRANG == TinhTrangMuonSach.DangMuonQuaThoiHan
+                                    "
+                                    variant="outline"
+                                    @click="
+                                        () => {
+                                            muonSachAPI.return(item.MADOCGIA, item.MASACH);
+                                            fetchBorrows(1);
+                                        }
+                                    "
+                                    size="xs"
+                                >
+                                    Xác nhận đã trả sách
+                                </Button>
+                                <Button
+                                    class="cursor-pointer"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openDeleteDialog(item)"
+                                >
+                                    <Trash2 class="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+        </div>
+
+        <PaginationBar :pagination="pagination" @change="fetchBorrows" />
+    </div>
+
+    <Dialog v-model:open="detailDialogOpen">
+        <DialogContent class="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>
+                    Chi tiết phiếu mượn ({{ selectedBorrow?.MADOCGIA }} -
+                    {{ selectedBorrow?.MASACH }})
+                </DialogTitle>
+                <DialogDescription>
+                    Thông tin trạng thái, ngày mượn/trả và tiền phạt.
+                </DialogDescription>
+            </DialogHeader>
+
+            <div v-if="selectedBorrow" class="space-y-4">
+                <div class="space-y-2">
+                    <Label>Trạng thái</Label>
+                    <Input
+                        readonly
+                        class="bg-muted/50 focus-visible:ring-0"
+                        :model-value="selectedBorrow.TINHTRANG"
+                    />
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-2">
-                        <Label>Trạng thái</Label>
+                        <Label>Ngày mượn</Label>
                         <Input
+                            type="date"
                             readonly
-                            class="bg-muted/50 focus-visible:ring-0"
-                            :model-value="selectedBorrow.TINHTRANG"
+                            class="pointer-events-none bg-muted/50 focus-visible:ring-0"
+                            :model-value="toDateInput(selectedBorrow.NGAYMUON)"
                         />
                     </div>
 
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="space-y-2">
-                            <Label>Ngày mượn</Label>
-                            <Input
-                                type="date"
-                                readonly
-                                class="pointer-events-none bg-muted/50 focus-visible:ring-0"
-                                :model-value="toDateInput(selectedBorrow.NGAYMUON)"
-                            />
-                        </div>
-
-                        <div class="space-y-2">
-                            <Label>Ngày dự kiến trả</Label>
-                            <Input
-                                type="date"
-                                readonly
-                                class="pointer-events-none bg-muted/50 focus-visible:ring-0"
-                                :model-value="toDateInput(selectedBorrow.NGAYDUKIENTRA)"
-                            />
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="space-y-2">
-                            <Label>Ngày trả thực tế</Label>
-                            <Input
-                                type="date"
-                                readonly
-                                class="pointer-events-none bg-muted/50 focus-visible:ring-0"
-                                :model-value="toDateInput(selectedBorrow.NGAYTRA)"
-                            />
-                        </div>
-
-                        <div class="space-y-2">
-                            <Label>Tiền phạt (VND)</Label>
-                            <Input
-                                readonly
-                                class="bg-muted/50 focus-visible:ring-0"
-                                :model-value="formatCurrency(selectedBorrow.TIENPHAT || 0)"
-                            />
-                        </div>
+                    <div class="space-y-2">
+                        <Label>Ngày dự kiến trả</Label>
+                        <Input
+                            type="date"
+                            readonly
+                            class="pointer-events-none bg-muted/50 focus-visible:ring-0"
+                            :model-value="toDateInput(selectedBorrow.NGAYDUKIENTRA)"
+                        />
                     </div>
                 </div>
 
-                <DialogFooter>
-                    <Button type="button" variant="outline" @click="detailDialogOpen = false">
-                        Đóng
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-        <ConfirmDialog
-            v-model:open="deleteDialogOpen"
-            title="Xác nhận xóa phiếu mượn"
-            :description="`Bạn có chắc chắn muốn xóa phiếu mượn (${deletingItem?.MADOCGIA || ''} - ${deletingItem?.MASACH || ''})?`"
-            confirm-text="Xóa"
-            :destructive="true"
-            :loading="isDeleting"
-            @confirm="confirmDelete"
-        />
-    </StaffLayout>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="space-y-2">
+                        <Label>Ngày trả thực tế</Label>
+                        <Input
+                            type="date"
+                            readonly
+                            class="pointer-events-none bg-muted/50 focus-visible:ring-0"
+                            :model-value="toDateInput(selectedBorrow.NGAYTRA)"
+                        />
+                    </div>
+
+                    <div class="space-y-2">
+                        <Label>Tiền phạt (VND)</Label>
+                        <Input
+                            readonly
+                            class="bg-muted/50 focus-visible:ring-0"
+                            :model-value="formatCurrency(selectedBorrow.TIENPHAT || 0)"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <DialogFooter>
+                <Button type="button" variant="outline" @click="detailDialogOpen = false">
+                    Đóng
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+    <ConfirmDialog
+        v-model:open="deleteDialogOpen"
+        title="Xác nhận xóa phiếu mượn"
+        :description="`Bạn có chắc chắn muốn xóa phiếu mượn (${deletingItem?.MADOCGIA || ''} - ${deletingItem?.MASACH || ''})?`"
+        confirm-text="Xóa"
+        :destructive="true"
+        :loading="isDeleting"
+        @confirm="confirmDelete"
+    />
 </template>

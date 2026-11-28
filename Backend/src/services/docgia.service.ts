@@ -76,11 +76,11 @@ export class DocGiaService {
     // GET BY ID
     static async getById(MaDocGia: string): Promise<DocGia> {
         if (!MaDocGia?.trim()) {
-            throw new AppError("Mã độc giả không hợp lệ", 400);
+            throw new AppError("Mã đọc giả không hợp lệ", 400);
         }
         const docgia = await DocGiaModel.findOne({ MADOCGIA: MaDocGia }).lean<IDocGia>();
         if (!docgia) {
-            throw new AppError("Độc giả không tồn tại", 404);
+            throw new AppError("Đọc giả không tồn tại", 404);
         }
         return this.toDocGia(docgia);
     }
@@ -97,7 +97,7 @@ export class DocGiaService {
     // UPDATE
     static async update(MADOCGIA: string, data: UpdateDocGiaPayload): Promise<DocGia | null> {
         if (!MADOCGIA?.trim()) {
-            throw new AppError("Mã độc giả không hợp lệ", 400);
+            throw new AppError("Mã đọc giả không hợp lệ", 400);
         }
         const parsed = parsePayload(updateDocGiaSchema, data);
         if (parsed.PASSWORD) {
@@ -108,7 +108,7 @@ export class DocGiaService {
             runValidators: true, // Kiểm tra validate schema khi update
         }).lean<IDocGia>();
         if (!updatedDocGia) {
-            throw new AppError(`Không tìm thấy độc giả có mã ${MADOCGIA}`, 404);
+            throw new AppError(`Không tìm thấy đọc giả có mã ${MADOCGIA}`, 404);
         }
         return this.toDocGia(updatedDocGia);
     }
@@ -116,11 +116,11 @@ export class DocGiaService {
     // DELETE
     static async delete(MADOCGIA: string): Promise<DocGia> {
         if (!MADOCGIA?.trim()) {
-            throw new AppError("Mã độc giả không hợp lệ", 400);
+            throw new AppError("Mã đọc giả không hợp lệ", 400);
         }
         const deletedDocGia = await DocGiaModel.findOneAndDelete({ MADOCGIA }).lean<IDocGia>();
         if (!deletedDocGia) {
-            throw new AppError("Độc giả không tồn tại", 404);
+            throw new AppError("Đọc giả không tồn tại", 404);
         }
         return this.toDocGia(deletedDocGia);
     }

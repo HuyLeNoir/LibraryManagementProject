@@ -1,10 +1,12 @@
 import type {
     ApiResponse,
+    BookStockpile,
     CreateDocGiaPayload,
     CreateMuonSachPayload,
     CreateNhanVienPayload,
     CreateNhaXuatBanPayload,
     DocGia,
+    KPICard,
     LoginDocGiaPayload,
     LoginNhanVienPayload,
     LoginResult,
@@ -12,6 +14,7 @@ import type {
     NhaXuatBan,
     Sach,
     TheoDoiMuonSach,
+    ThongTinSach,
     TinhTrangMuonSach,
     UpdateDocGiaPayload,
     UpdateMuonSachPayload,
@@ -180,6 +183,20 @@ export const nhanVienAPI = {
         request<ApiResponse<NhanVien>>(`/nhanvien/${msnv}`, { method: "DELETE" }),
 };
 
+export const thongKeAPI = {
+    getThongKeKPI: () =>
+        request<ApiResponse<KPICard>>(`/thong-ke`, {
+            method: "GET",
+        }),
+    getThongKeTop5MuonTraSach: (period: number) =>
+        request<ApiResponse<ThongTinSach>>(`/thong-ke/top-sach/${period}`, {
+            method: "GET",
+        }),
+    getThongKeStockpile: () =>
+        request<ApiResponse<BookStockpile>>(`/thong-ke/stockpile`, {
+            method: "GET",
+        }),
+};
 export const muonSachAPI = {
     getAll: (params?: {
         page?: number;

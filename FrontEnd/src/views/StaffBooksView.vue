@@ -232,267 +232,250 @@ onMounted(() => {
 </script>
 
 <template>
-    <StaffLayout>
-        <div class="space-y-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 class="text-2xl font-semibold tracking-tight">Quản lý sách</h1>
-                    <p class="text-sm text-muted-foreground">
-                        Thêm, cập nhật và xóa đầu sách trong thư viện
-                    </p>
-                </div>
-
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <form class="flex gap-2" @submit.prevent="fetchBooks(1)">
-                        <div class="relative w-full sm:w-64">
-                            <Search
-                                class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground"
-                            />
-                            <Input
-                                v-model="keyword"
-                                placeholder="Tìm mã, tên sách, tác giả..."
-                                class="pl-8"
-                            />
-                        </div>
-                        <Button type="submit" variant="outline">Tìm</Button>
-                    </form>
-                    <Button @click="openCreateDialog">
-                        <Plus class="h-4 w-4" />
-                        Thêm sách
-                    </Button>
-                </div>
-            </div>
-
-            <Alert v-if="errorMessage" variant="destructive">
-                <AlertCircle class="h-4 w-4" />
-                <AlertDescription>{{ errorMessage }}</AlertDescription>
-            </Alert>
-
-            <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
-                <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
-            </div>
-
-            <div
-                v-else-if="books.length === 0"
-                class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
-            >
-                <BookOpen class="mb-3 h-10 w-10 text-muted-foreground" />
-                <p class="text-base font-medium">Chưa có sách nào</p>
-                <p class="mt-1 text-sm text-muted-foreground">
-                    Nhấn "Thêm sách" để tạo đầu sách mới.
+    <div class="space-y-6 px-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Quản lý sách</h1>
+                <p class="text-sm text-muted-foreground">
+                    Thêm, cập nhật và xóa đầu sách trong thư viện
                 </p>
             </div>
 
-            <div v-else class="rounded-lg border border-border bg-card">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Mã sách</TableHead>
-                            <TableHead>Tên sách</TableHead>
-                            <TableHead>Tác giả</TableHead>
-                            <TableHead>NXB</TableHead>
-                            <TableHead class="text-right">Đơn giá</TableHead>
-                            <TableHead class="text-right">Số quyển</TableHead>
-                            <TableHead class="text-right">Năm XB</TableHead>
-                            <TableHead class="text-right">Thao tác</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="book in books" :key="book.MASACH">
-                            <TableCell class="font-medium">{{ book.MASACH }}</TableCell>
-                            <TableCell>{{ book.TENSACH }}</TableCell>
-                            <TableCell>{{ book.NGUONGOCTACGIA }}</TableCell>
-                            <TableCell>{{ book.TENNXB || book.MANXB }}</TableCell>
-                            <TableCell class="text-right">{{
-                                formatCurrency(book.DONGIA)
-                            }}</TableCell>
-                            <TableCell class="text-right">{{ book.SOQUYEN }}</TableCell>
-                            <TableCell class="text-right">{{ book.NAMXUATBAN }}</TableCell>
-                            <TableCell class="text-right">
-                                <div class="flex justify-end gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openEditDialog(book)"
-                                    >
-                                        <Pencil class="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openDeleteDialog(book)"
-                                    >
-                                        <Trash2 class="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <form class="flex gap-2" @submit.prevent="fetchBooks(1)">
+                    <div class="relative w-full sm:w-64">
+                        <Search class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            v-model="keyword"
+                            placeholder="Tìm mã, tên sách, tác giả..."
+                            class="pl-8"
+                        />
+                    </div>
+                    <Button type="submit" variant="outline">Tìm</Button>
+                </form>
+                <Button @click="openCreateDialog">
+                    <Plus class="h-4 w-4" />
+                    Thêm sách
+                </Button>
             </div>
-
-            <PaginationBar :pagination="pagination" @change="fetchBooks" />
         </div>
 
-        <Dialog v-model:open="formDialogOpen">
-            <DialogContent class="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{{ isEditing ? "Cập nhật sách" : "Thêm sách mới" }}</DialogTitle>
-                    <DialogDescription>Nhập đầy đủ thông tin sách bên dưới.</DialogDescription>
-                </DialogHeader>
+        <Alert v-if="errorMessage" variant="destructive">
+            <AlertCircle class="h-4 w-4" />
+            <AlertDescription>{{ errorMessage }}</AlertDescription>
+        </Alert>
 
-                <Alert v-if="formError" variant="destructive">
-                    <AlertCircle class="h-4 w-4" />
-                    <AlertDescription>{{ formError }}</AlertDescription>
-                </Alert>
+        <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
+            <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+        </div>
 
-                <form class="space-y-4" @submit="onSubmit">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <FormField v-slot="{ componentField }" name="MASACH">
-                            <FormItem>
-                                <FormLabel>Mã sách</FormLabel>
-                                <FormControl>
-                                    <Input
-                                        placeholder="S0001"
-                                        :disabled="isEditing"
-                                        v-bind="componentField"
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
+        <div
+            v-else-if="books.length === 0"
+            class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
+        >
+            <BookOpen class="mb-3 h-10 w-10 text-muted-foreground" />
+            <p class="text-base font-medium">Chưa có sách nào</p>
+            <p class="mt-1 text-sm text-muted-foreground">Nhấn "Thêm sách" để tạo đầu sách mới.</p>
+        </div>
 
-                        <FormField v-slot="{ componentField }" name="MANXB">
-                            <FormItem>
-                                <FormLabel>Nhà xuất bản</FormLabel>
-                                <Select v-bind="componentField">
-                                    <FormControl>
-                                        <SelectTrigger class="w-full">
-                                            <SelectValue placeholder="Chọn NXB" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        <SelectItem
-                                            v-for="nxb in publishers"
-                                            :key="nxb.MANXB"
-                                            :value="nxb.MANXB"
-                                        >
-                                            {{ nxb.TENNXB }} ({{ nxb.MANXB }})
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
-                    </div>
+        <div v-else class="rounded-lg border border-border bg-card">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Mã sách</TableHead>
+                        <TableHead>Tên sách</TableHead>
+                        <TableHead>Tác giả</TableHead>
+                        <TableHead>NXB</TableHead>
+                        <TableHead class="text-right">Đơn giá</TableHead>
+                        <TableHead class="text-right">Số quyển</TableHead>
+                        <TableHead class="text-right">Năm XB</TableHead>
+                        <TableHead class="text-right">Thao tác</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow v-for="book in books" :key="book.MASACH">
+                        <TableCell class="font-medium">{{ book.MASACH }}</TableCell>
+                        <TableCell>{{ book.TENSACH }}</TableCell>
+                        <TableCell>{{ book.NGUONGOCTACGIA }}</TableCell>
+                        <TableCell>{{ book.TENNXB || book.MANXB }}</TableCell>
+                        <TableCell class="text-right">{{ formatCurrency(book.DONGIA) }}</TableCell>
+                        <TableCell class="text-right">{{ book.SOQUYEN }}</TableCell>
+                        <TableCell class="text-right">{{ book.NAMXUATBAN }}</TableCell>
+                        <TableCell class="text-right">
+                            <div class="flex justify-end gap-1">
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openEditDialog(book)"
+                                >
+                                    <Pencil class="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openDeleteDialog(book)"
+                                >
+                                    <Trash2 class="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+        </div>
 
-                    <FormField v-slot="{ componentField }" name="TENSACH">
+        <PaginationBar :pagination="pagination" @change="fetchBooks" />
+    </div>
+
+    <Dialog v-model:open="formDialogOpen">
+        <DialogContent class="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>{{ isEditing ? "Cập nhật sách" : "Thêm sách mới" }}</DialogTitle>
+                <DialogDescription>Nhập đầy đủ thông tin sách bên dưới.</DialogDescription>
+            </DialogHeader>
+
+            <Alert v-if="formError" variant="destructive">
+                <AlertCircle class="h-4 w-4" />
+                <AlertDescription>{{ formError }}</AlertDescription>
+            </Alert>
+
+            <form class="space-y-4" @submit="onSubmit">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <FormField v-slot="{ componentField }" name="MASACH">
                         <FormItem>
-                            <FormLabel>Tên sách</FormLabel>
-                            <FormControl>
-                                <Input placeholder="Doraemon Tập 1" v-bind="componentField" />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    </FormField>
-
-                    <FormField v-slot="{ componentField }" name="NGUONGOCTACGIA">
-                        <FormItem>
-                            <FormLabel>Nguồn gốc / Tác giả</FormLabel>
-                            <FormControl>
-                                <Input placeholder="Fujiko F. Fujio" v-bind="componentField" />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    </FormField>
-
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <FormField v-slot="{ componentField }" name="DONGIA">
-                            <FormItem>
-                                <FormLabel>Đơn giá</FormLabel>
-                                <FormControl>
-                                    <Input type="number" min="0" v-bind="componentField" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
-
-                        <FormField v-slot="{ componentField }" name="SOQUYEN">
-                            <FormItem>
-                                <FormLabel>Số quyển</FormLabel>
-                                <FormControl>
-                                    <Input type="number" min="0" v-bind="componentField" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
-
-                        <FormField v-slot="{ componentField }" name="NAMXUATBAN">
-                            <FormItem>
-                                <FormLabel>Năm xuất bản</FormLabel>
-                                <FormControl>
-                                    <Input type="number" v-bind="componentField" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        </FormField>
-                    </div>
-                    <FormField name="BIASACH">
-                        <FormItem>
-                            <FormLabel>Chọn ảnh bìa sách</FormLabel>
+                            <FormLabel>Mã sách</FormLabel>
                             <FormControl>
                                 <Input
-                                    type="file"
-                                    accept="image/png, image/jpeg, image/webp"
-                                    class="cursor-pointer file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
-                                    @change="handleFileChange"
+                                    placeholder="S0001"
+                                    :disabled="isEditing"
+                                    v-bind="componentField"
                                 />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                     </FormField>
-                    <div
-                        v-if="previewUrl"
-                        class="w-64 overflow-hidden rounded-md border border-border"
+
+                    <FormField v-slot="{ componentField }" name="MANXB">
+                        <FormItem>
+                            <FormLabel>Nhà xuất bản</FormLabel>
+                            <Select v-bind="componentField">
+                                <FormControl>
+                                    <SelectTrigger class="w-full">
+                                        <SelectValue placeholder="Chọn NXB" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem
+                                        v-for="nxb in publishers"
+                                        :key="nxb.MANXB"
+                                        :value="nxb.MANXB"
+                                    >
+                                        {{ nxb.TENNXB }} ({{ nxb.MANXB }})
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
+                </div>
+
+                <FormField v-slot="{ componentField }" name="TENSACH">
+                    <FormItem>
+                        <FormLabel>Tên sách</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Doraemon Tập 1" v-bind="componentField" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <FormField v-slot="{ componentField }" name="NGUONGOCTACGIA">
+                    <FormItem>
+                        <FormLabel>Nguồn gốc / Tác giả</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Fujiko F. Fujio" v-bind="componentField" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <FormField v-slot="{ componentField }" name="DONGIA">
+                        <FormItem>
+                            <FormLabel>Đơn giá</FormLabel>
+                            <FormControl>
+                                <Input type="number" min="0" v-bind="componentField" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
+
+                    <FormField v-slot="{ componentField }" name="SOQUYEN">
+                        <FormItem>
+                            <FormLabel>Số quyển</FormLabel>
+                            <FormControl>
+                                <Input type="number" min="0" v-bind="componentField" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
+
+                    <FormField v-slot="{ componentField }" name="NAMXUATBAN">
+                        <FormItem>
+                            <FormLabel>Năm xuất bản</FormLabel>
+                            <FormControl>
+                                <Input type="number" v-bind="componentField" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
+                </div>
+                <FormField name="BIASACH">
+                    <FormItem>
+                        <FormLabel>Chọn ảnh bìa sách</FormLabel>
+                        <FormControl>
+                            <Input
+                                type="file"
+                                accept="image/png, image/jpeg, image/webp"
+                                class="cursor-pointer file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+                                @change="handleFileChange"
+                            />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+                <div v-if="previewUrl" class="w-64 overflow-hidden rounded-md border border-border">
+                    <img
+                        :src="previewUrl"
+                        alt="Preview bìa sách"
+                        class="aspect-video w-full object-cover"
+                    />
+                </div>
+
+                <DialogFooter class="gap-2 sm:gap-0">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="isSubmitting"
+                        @click="formDialogOpen = false"
                     >
-                        <img
-                            :src="previewUrl"
-                            alt="Preview bìa sách"
-                            class="aspect-video w-full object-cover"
-                        />
-                    </div>
+                        Hủy
+                    </Button>
+                    <Button type="submit" :disabled="isSubmitting">
+                        {{ isSubmitting ? "Đang lưu..." : isEditing ? "Lưu thay đổi" : "Tạo mới" }}
+                    </Button>
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
 
-                    <DialogFooter class="gap-2 sm:gap-0">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            :disabled="isSubmitting"
-                            @click="formDialogOpen = false"
-                        >
-                            Hủy
-                        </Button>
-                        <Button type="submit" :disabled="isSubmitting">
-                            {{
-                                isSubmitting
-                                    ? "Đang lưu..."
-                                    : isEditing
-                                      ? "Lưu thay đổi"
-                                      : "Tạo mới"
-                            }}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-
-        <ConfirmDialog
-            v-model:open="deleteDialogOpen"
-            title="Xác nhận xóa sách"
-            :description="`Bạn có chắc chắn muốn xóa sách ${deletingBook?.TENSACH || ''} (${deletingBook?.MASACH || ''})?`"
-            confirm-text="Xóa"
-            :destructive="true"
-            :loading="isDeleting"
-            @confirm="confirmDelete"
-        />
-    </StaffLayout>
+    <ConfirmDialog
+        v-model:open="deleteDialogOpen"
+        title="Xác nhận xóa sách"
+        :description="`Bạn có chắc chắn muốn xóa sách ${deletingBook?.TENSACH || ''} (${deletingBook?.MASACH || ''})?`"
+        confirm-text="Xóa"
+        :destructive="true"
+        :loading="isDeleting"
+        @confirm="confirmDelete"
+    />
 </template>

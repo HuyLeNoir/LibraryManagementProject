@@ -30,9 +30,9 @@ export const loginNhanVienSchema = z.object({
 
 export const loginDocGiaSchema = z.object({
     MADOCGIA: z
-        .string({ error: "Vui lòng nhập mã độc giả" })
+        .string({ error: "Vui lòng nhập mã đọc giả" })
         .trim()
-        .min(1, "Vui lòng nhập mã độc giả"),
+        .min(1, "Vui lòng nhập mã đọc giả"),
     Password: z.string({ error: "Vui lòng nhập mật khẩu" }).min(1, "Vui lòng nhập mật khẩu"),
 });
 
@@ -116,9 +116,9 @@ export const updateSachSchema = nonEmptyUpdate(createSachSchema);
 // TheoDoiMuonSach
 export const createMuonSachSchema = z.object({
     MADOCGIA: z
-        .string({ error: "Vui lòng nhập mã độc giả" })
+        .string({ error: "Vui lòng nhập mã đọc giả" })
         .trim()
-        .min(1, "Vui lòng nhập mã độc giả"),
+        .min(1, "Vui lòng nhập mã đọc giả"),
     MASACH: z.string({ error: "Vui lòng nhập mã sách" }).trim().min(1, "Vui lòng nhập mã sách"),
     TINHTRANG: z.nativeEnum(TinhTrangMuonSach).optional(),
 });

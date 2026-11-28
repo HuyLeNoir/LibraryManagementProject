@@ -15,7 +15,7 @@ const navItems = computed(() => {
             { to: "/staff/books", label: "Sách", icon: BookOpen },
             { to: "/staff/publishers", label: "Nhà xuất bản", icon: Building2 },
             { to: "/staff/borrows", label: "Mượn sách", icon: ClipboardList },
-            { to: "/staff/readers", label: "Độc giả", icon: Users },
+            { to: "/staff/readers", label: "Đọc giả", icon: Users },
             { to: "/staff/employees", label: "Nhân viên", icon: UserCog },
         ];
     }

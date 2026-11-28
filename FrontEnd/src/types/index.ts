@@ -133,3 +133,23 @@ export type UpdateMuonSachPayload = Partial<
         "TINHTRANG" | "NGAYDUYET" | "NGAYMUON" | "NGAYTRA" | "NGAYDUKIENTRA" | "TIENPHAT"
     >
 >;
+
+export interface BookStockpile {
+    MASACH: string;
+    TENSACH: string;
+    TONGSACHHIENCO: number;
+}
+export interface KPICard {
+    TongSoDauSach: number;
+    TongSoSachSanCo: number;
+    SoYeuCauChoDuyet: number;
+    SoSachDangChoMuon: number;
+    SoSachQuaHanTra: number;
+}
+export interface ThongTinSach {
+    MASACH: string;
+    SOLANMUON: number;
+    TENSACH: string;
+    BIASACH: string;
+    TONGSOQUYEN: number;
+}

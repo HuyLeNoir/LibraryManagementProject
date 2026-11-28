@@ -9,9 +9,22 @@ import { authAPI } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const router = useRouter();
@@ -59,11 +72,15 @@ const onSubmit = handleSubmit(async (values) => {
     <div class="flex min-h-screen items-center justify-center bg-background px-4 py-10">
         <Card class="w-full max-w-lg border-border bg-card shadow-none">
             <CardHeader class="space-y-1 text-center">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted">
+                <div
+                    class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted"
+                >
                     <BookOpen class="h-5 w-5 text-foreground" />
                 </div>
-                <CardTitle class="text-xl font-semibold">Đăng ký tài khoản độc giả</CardTitle>
-                <CardDescription>Mã độc giả sẽ được hệ thống cấp tự động sau khi đăng ký</CardDescription>
+                <CardTitle class="text-xl font-semibold">Đăng ký tài khoản đọc giả</CardTitle>
+                <CardDescription
+                    >Mã đọc giả sẽ được hệ thống cấp tự động sau khi đăng ký</CardDescription
+                >
             </CardHeader>
 
             <CardContent class="space-y-4">
@@ -149,7 +166,11 @@ const onSubmit = handleSubmit(async (values) => {
                         <FormItem>
                             <FormLabel>Mật khẩu</FormLabel>
                             <FormControl>
-                                <Input type="password" placeholder="Tối thiểu 6 ký tự" v-bind="componentField" />
+                                <Input
+                                    type="password"
+                                    placeholder="Tối thiểu 6 ký tự"
+                                    v-bind="componentField"
+                                />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -161,9 +182,14 @@ const onSubmit = handleSubmit(async (values) => {
                 </form>
             </CardContent>
 
-            <CardFooter class="justify-center border-t border-border pt-4 text-sm text-muted-foreground">
+            <CardFooter
+                class="justify-center border-t border-border pt-4 text-sm text-muted-foreground"
+            >
                 Đã có tài khoản?
-                <RouterLink to="/login" class="ml-1 font-medium text-foreground underline underline-offset-4">
+                <RouterLink
+                    to="/login"
+                    class="ml-1 font-medium text-foreground underline underline-offset-4"
+                >
                     Đăng nhập
                 </RouterLink>
             </CardFooter>

@@ -129,176 +129,162 @@ onMounted(() => {
 </script>
 
 <template>
-    <StaffLayout>
-        <div class="space-y-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 class="text-2xl font-semibold tracking-tight">Quản lý nhà xuất bản</h1>
-                    <p class="text-sm text-muted-foreground">
-                        Quản lý danh sách nhà xuất bản đối tác
-                    </p>
-                </div>
-
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <form class="flex gap-2" @submit.prevent="fetchPublishers(1)">
-                        <div class="relative w-full sm:w-64">
-                            <Search
-                                class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground"
-                            />
-                            <Input
-                                v-model="keyword"
-                                placeholder="Tìm mã hoặc tên NXB..."
-                                class="pl-8"
-                            />
-                        </div>
-                        <Button type="submit" variant="outline">Tìm</Button>
-                    </form>
-                    <Button @click="openCreateDialog">
-                        <Plus class="h-4 w-4" />
-                        Thêm NXB
-                    </Button>
-                </div>
+    <div class="space-y-6 px-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Quản lý nhà xuất bản</h1>
+                <p class="text-sm text-muted-foreground">Quản lý danh sách nhà xuất bản đối tác</p>
             </div>
 
-            <Alert v-if="errorMessage" variant="destructive">
-                <AlertCircle class="h-4 w-4" />
-                <AlertDescription>{{ errorMessage }}</AlertDescription>
-            </Alert>
-
-            <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
-                <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <form class="flex gap-2" @submit.prevent="fetchPublishers(1)">
+                    <div class="relative w-full sm:w-64">
+                        <Search class="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            v-model="keyword"
+                            placeholder="Tìm mã hoặc tên NXB..."
+                            class="pl-8"
+                        />
+                    </div>
+                    <Button type="submit" variant="outline">Tìm</Button>
+                </form>
+                <Button @click="openCreateDialog">
+                    <Plus class="h-4 w-4" />
+                    Thêm NXB
+                </Button>
             </div>
-
-            <div
-                v-else-if="publishers.length === 0"
-                class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
-            >
-                <Building2 class="mb-3 h-10 w-10 text-muted-foreground" />
-                <p class="text-base font-medium">Chưa có nhà xuất bản nào</p>
-                <p class="mt-1 text-sm text-muted-foreground">Nhấn "Thêm NXB" để tạo mới.</p>
-            </div>
-
-            <div v-else class="rounded-lg border border-border bg-card">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Mã NXB</TableHead>
-                            <TableHead>Tên nhà xuất bản</TableHead>
-                            <TableHead>Địa chỉ</TableHead>
-                            <TableHead class="text-right">Thao tác</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="item in publishers" :key="item.MANXB">
-                            <TableCell class="font-medium">{{ item.MANXB }}</TableCell>
-                            <TableCell>{{ item.TENNXB }}</TableCell>
-                            <TableCell>{{ item.DIACHI }}</TableCell>
-                            <TableCell class="text-right">
-                                <div class="flex justify-end gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openEditDialog(item)"
-                                    >
-                                        <Pencil class="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        @click="openDeleteDialog(item)"
-                                    >
-                                        <Trash2 class="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-
-            <PaginationBar :pagination="pagination" @change="fetchPublishers" />
         </div>
 
-        <Dialog v-model:open="formDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>{{
-                        isEditing ? "Cập nhật NXB" : "Thêm nhà xuất bản"
-                    }}</DialogTitle>
-                    <DialogDescription>Nhập thông tin nhà xuất bản bên dưới.</DialogDescription>
-                </DialogHeader>
+        <Alert v-if="errorMessage" variant="destructive">
+            <AlertCircle class="h-4 w-4" />
+            <AlertDescription>{{ errorMessage }}</AlertDescription>
+        </Alert>
 
-                <Alert v-if="formError" variant="destructive">
-                    <AlertCircle class="h-4 w-4" />
-                    <AlertDescription>{{ formError }}</AlertDescription>
-                </Alert>
+        <div v-if="isLoading" class="space-y-2 rounded-lg border border-border bg-card p-4">
+            <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+        </div>
 
-                <form class="space-y-4" @submit="onSubmit">
-                    <FormField v-slot="{ componentField }" name="MANXB">
-                        <FormItem>
-                            <FormLabel>Mã NXB</FormLabel>
-                            <FormControl>
-                                <Input
-                                    placeholder="NXB0001"
-                                    :disabled="isEditing"
-                                    v-bind="componentField"
-                                />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    </FormField>
+        <div
+            v-else-if="publishers.length === 0"
+            class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-14 text-center"
+        >
+            <Building2 class="mb-3 h-10 w-10 text-muted-foreground" />
+            <p class="text-base font-medium">Chưa có nhà xuất bản nào</p>
+            <p class="mt-1 text-sm text-muted-foreground">Nhấn "Thêm NXB" để tạo mới.</p>
+        </div>
 
-                    <FormField v-slot="{ componentField }" name="TENNXB">
-                        <FormItem>
-                            <FormLabel>Tên nhà xuất bản</FormLabel>
-                            <FormControl>
-                                <Input placeholder="NXB Kim Đồng" v-bind="componentField" />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    </FormField>
+        <div v-else class="rounded-lg border border-border bg-card">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Mã NXB</TableHead>
+                        <TableHead>Tên nhà xuất bản</TableHead>
+                        <TableHead>Địa chỉ</TableHead>
+                        <TableHead class="text-right">Thao tác</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow v-for="item in publishers" :key="item.MANXB">
+                        <TableCell class="font-medium">{{ item.MANXB }}</TableCell>
+                        <TableCell>{{ item.TENNXB }}</TableCell>
+                        <TableCell>{{ item.DIACHI }}</TableCell>
+                        <TableCell class="text-right">
+                            <div class="flex justify-end gap-1">
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openEditDialog(item)"
+                                >
+                                    <Pencil class="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    @click="openDeleteDialog(item)"
+                                >
+                                    <Trash2 class="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+        </div>
 
-                    <FormField v-slot="{ componentField }" name="DIACHI">
-                        <FormItem>
-                            <FormLabel>Địa chỉ</FormLabel>
-                            <FormControl>
-                                <Input placeholder="Hà Nội" v-bind="componentField" />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    </FormField>
+        <PaginationBar :pagination="pagination" @change="fetchPublishers" />
+    </div>
 
-                    <DialogFooter class="gap-2 sm:gap-0">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            :disabled="isSubmitting"
-                            @click="formDialogOpen = false"
-                        >
-                            Hủy
-                        </Button>
-                        <Button type="submit" :disabled="isSubmitting">
-                            {{
-                                isSubmitting
-                                    ? "Đang lưu..."
-                                    : isEditing
-                                      ? "Lưu thay đổi"
-                                      : "Tạo mới"
-                            }}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+    <Dialog v-model:open="formDialogOpen">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>{{ isEditing ? "Cập nhật NXB" : "Thêm nhà xuất bản" }}</DialogTitle>
+                <DialogDescription>Nhập thông tin nhà xuất bản bên dưới.</DialogDescription>
+            </DialogHeader>
 
-        <ConfirmDialog
-            v-model:open="deleteDialogOpen"
-            title="Xác nhận xóa nhà xuất bản"
-            :description="`Bạn có chắc chắn muốn xóa ${deletingItem?.TENNXB || ''} (${deletingItem?.MANXB || ''})?`"
-            confirm-text="Xóa"
-            :destructive="true"
-            :loading="isDeleting"
-            @confirm="confirmDelete"
-        />
-    </StaffLayout>
+            <Alert v-if="formError" variant="destructive">
+                <AlertCircle class="h-4 w-4" />
+                <AlertDescription>{{ formError }}</AlertDescription>
+            </Alert>
+
+            <form class="space-y-4" @submit="onSubmit">
+                <FormField v-slot="{ componentField }" name="MANXB">
+                    <FormItem>
+                        <FormLabel>Mã NXB</FormLabel>
+                        <FormControl>
+                            <Input
+                                placeholder="NXB0001"
+                                :disabled="isEditing"
+                                v-bind="componentField"
+                            />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <FormField v-slot="{ componentField }" name="TENNXB">
+                    <FormItem>
+                        <FormLabel>Tên nhà xuất bản</FormLabel>
+                        <FormControl>
+                            <Input placeholder="NXB Kim Đồng" v-bind="componentField" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <FormField v-slot="{ componentField }" name="DIACHI">
+                    <FormItem>
+                        <FormLabel>Địa chỉ</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Hà Nội" v-bind="componentField" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                </FormField>
+
+                <DialogFooter class="gap-2 sm:gap-0">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="isSubmitting"
+                        @click="formDialogOpen = false"
+                    >
+                        Hủy
+                    </Button>
+                    <Button type="submit" :disabled="isSubmitting">
+                        {{ isSubmitting ? "Đang lưu..." : isEditing ? "Lưu thay đổi" : "Tạo mới" }}
+                    </Button>
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
+
+    <ConfirmDialog
+        v-model:open="deleteDialogOpen"
+        title="Xác nhận xóa nhà xuất bản"
+        :description="`Bạn có chắc chắn muốn xóa ${deletingItem?.TENNXB || ''} (${deletingItem?.MANXB || ''})?`"
+        confirm-text="Xóa"
+        :destructive="true"
+        :loading="isDeleting"
+        @confirm="confirmDelete"
+    />
 </template>

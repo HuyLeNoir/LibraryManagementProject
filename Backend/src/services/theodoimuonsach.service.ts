@@ -15,6 +15,7 @@ export interface TheoDoiMuonSachChiTiet extends TheoDoiMuonSach {
     TENDOCGIA?: string;
     TENSACH?: string;
 }
+
 export class TheoDoiMuonSachService {
     static async getAll(
         page = 1,
@@ -191,7 +192,7 @@ export class TheoDoiMuonSachService {
         const [result] = await TheoDoiMuonSachModel.aggregate<TheoDoiMuonSachChiTiet>(pipeline);
         return result;
     }
-    //Độc giả xem danh sách mượn của bản thân
+    //Đọc giả xem danh sách mượn của bản thân
     static async getByMaDocGia(
         MADOCGIA: string,
         TINHTRANG: TinhTrangMuonSach | null,
@@ -334,6 +335,7 @@ export class TheoDoiMuonSachService {
         const maDocGia = MADOCGIA?.trim() ?? "";
         const maSach = MASACH?.trim() ?? "";
         // 2. Cap nhat phieu muon sang trang thai ChoNhanSach
+
         const updatedRequest = await TheoDoiMuonSachModel.findOneAndUpdate(
             {
                 MADOCGIA: maDocGia,
@@ -360,10 +362,11 @@ export class TheoDoiMuonSachService {
     static async reject(MADOCGIA: string, MASACH: string) {
         const maDocGia = MADOCGIA?.trim() ?? "";
         const maSach = MASACH?.trim() ?? "";
+
         const session = await mongoose.startSession();
         session.startTransaction();
         try {
-            const updated = await TheoDoiMuonSachModel.findOneAndUpdate(
+            const updatedRequest = await TheoDoiMuonSachModel.findOneAndUpdate(
                 {
                     MADOCGIA: maDocGia,
                     MASACH: maSach,
@@ -381,36 +384,27 @@ export class TheoDoiMuonSachService {
                 },
             );
 
-            if (!updated) {
+            if (!updatedRequest) {
                 throw new AppError(
-                    "Phiếu mượn đã thay đổi trạng thái hoặc không thể từ chối duyệt",
-                    409,
+                    "Phiêu mượn không tồn tại hoặc không ở trạng thái chờ duyệt",
+                    404,
                 );
             }
-
             const updatedBook = await SachModel.findOneAndUpdate(
-                {
-                    MASACH: MASACH,
-                },
-                {
-                    $inc: { SOQUYEN: 1 },
-                },
+                { MASACH },
+                { $inc: { SOQUYEN: 1 } },
                 {
                     new: true,
-                    session, // DAT SESSION VAO QUERY
+                    session,
                 },
             );
-
             if (!updatedBook) {
-                // Neu sach da het hoac khong tim thay sach, ném loi de nhay vao catch -> Rollback
-                throw new AppError("Sách trong kho đã hết hoặc không tìm thấy sách", 400);
+                throw new AppError("Số lượng sách đã hết hoặc không tồn tại mã sách", 400);
             }
-
-            // 4. Neu moi thu thanh cong -> Commit transaction
-            await session.commitTransaction();
-            return updated;
+            session.commitTransaction();
+            return updatedRequest;
         } catch (error) {
-            await session.abortTransaction();
+            session.abortTransaction();
             throw error;
         } finally {
             session.endSession();
@@ -448,16 +442,34 @@ export class TheoDoiMuonSachService {
         }
         return updatedRequest;
     }
-
     //transaction: done
-    static async confirmReturnBook(MADOCGIA: string, MASACH: string) {
+    static async confirmReturnBook(MADOCGIA: string, MASACH: string, MatOrHong: boolean) {
         const NGAYTRA = new Date();
         const allowedStatuses = [TinhTrangMuonSach.DangMuon, TinhTrangMuonSach.DangMuonQuaThoiHan];
-
-        const current = await TheoDoiMuonSachModel.findOne(
-            { MADOCGIA, MASACH, TINHTRANG: { $in: allowedStatuses } },
-            { NGAYDUKIENTRA: 1 },
-        );
+        const [current] = await TheoDoiMuonSachModel.aggregate([
+            { $match: { MADOCGIA, MASACH, TINHTRANG: { $in: allowedStatuses } } },
+            {
+                $lookup: {
+                    from: SachModel.collection.name,
+                    localField: "MASACH",
+                    foreignField: "MASACH",
+                    as: "matched_sach",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$matched_sach",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
+                $project: {
+                    MASACH: 1,
+                    NGAYDUKIENTRA: 1,
+                    DONGIA: "$matched_sach.DONGIA",
+                },
+            },
+        ]);
         if (!current) {
             throw new AppError("Không tìm thấy mã đọc giả và mã sách", 404);
         }
@@ -466,23 +478,24 @@ export class TheoDoiMuonSachService {
         }
         const NGAYDUKIENTRA = current.NGAYDUKIENTRA as Date;
         const isQuaHan = NGAYTRA.getTime() > NGAYDUKIENTRA.getTime();
+        const donGia = Number(current.DONGIA ?? 0);
+        const tienPhat = MatOrHong
+            ? donGia + calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA)
+            : calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA);
         const session = await mongoose.startSession();
         session.startTransaction();
         try {
             const updated = await TheoDoiMuonSachModel.findOneAndUpdate(
                 {
-                    MADOCGIA,
-                    MASACH,
-                    TINHTRANG: {
-                        $in: allowedStatuses,
-                    },
+                    _id: current._id,
+                    TINHTRANG: { $in: allowedStatuses },
                 },
                 {
                     $set: {
                         TINHTRANG: isQuaHan
                             ? TinhTrangMuonSach.TraQuaThoiHan
                             : TinhTrangMuonSach.DaTra,
-                        TIENPHAT: calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA),
+                        TIENPHAT: tienPhat,
                         NGAYTRA,
                     },
                 },
@@ -497,22 +510,16 @@ export class TheoDoiMuonSachService {
                 throw new AppError("Phiếu mượn đã thay đổi trạng thái hoặc không thể duyệt", 409);
             }
 
-            const updatedBook = await SachModel.findOneAndUpdate(
-                {
-                    MASACH: MASACH,
-                },
-                {
-                    $inc: { SOQUYEN: 1 },
-                },
-                {
-                    new: true,
-                    session, // DAT SESSION VAO QUERY
-                },
-            );
+            if (!MatOrHong) {
+                const updatedBook = await SachModel.findOneAndUpdate(
+                    { MASACH },
+                    { $inc: { SOQUYEN: 1 } },
+                    { new: true, session },
+                );
 
-            if (!updatedBook) {
-                // Neu sach da het hoac khong tim thay sach, ném loi de nhay vao catch -> Rollback
-                throw new AppError("Sách trong kho đã hết hoặc không tìm thấy sách", 400);
+                if (!updatedBook) {
+                    throw new AppError("Không tìm thấy mã sách trong kho để hoàn trả", 404);
+                }
             }
 
             // 4. Neu moi thu thanh cong -> Commit transaction
@@ -554,24 +561,16 @@ export class TheoDoiMuonSachService {
                 TinhTrangMuonSach.DangMuon,
                 TinhTrangMuonSach.DangMuonQuaThoiHan,
             ];
-            const DangMuon = await TheoDoiMuonSachModel.findOne({
-                MADOCGIA,
-                MASACH,
-                TINHTRANG: { $in: activeStatuses },
-            });
+            const DangMuon = await TheoDoiMuonSachModel.findOne(
+                {
+                    MADOCGIA,
+                    MASACH,
+                    TINHTRANG: { $in: activeStatuses },
+                },
+                { session },
+            );
             if (DangMuon) {
                 throw new AppError("Bạn chưa trả sách!!", 400);
-            }
-            const updatedBook = await SachModel.findOneAndUpdate(
-                { MASACH, SOQUYEN: { $gt: 0 } },
-                { $inc: { SOQUYEN: -1 } },
-                {
-                    new: true,
-                    session,
-                },
-            );
-            if (!updatedBook) {
-                throw new AppError("Số lượng sách đã hết hoặc không tồn tại mã sách", 400);
             }
             const [created] = await TheoDoiMuonSachModel.create(
                 [
@@ -584,6 +583,20 @@ export class TheoDoiMuonSachService {
                 ],
                 { session },
             );
+            const updateSach = await SachModel.findOneAndUpdate(
+                { MASACH, SOQUYEN: { $gt: 0 } },
+                {
+                    $inc: { SOQUYEN: -1 },
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                    session,
+                },
+            );
+            if (!updateSach) {
+                throw new AppError("Có lỗi khi cập nhật số lượng sách", 400);
+            }
             await session.commitTransaction();
             return TheoDoiMuonSachService.toTheoDoiMuonSachDTO(created);
         } catch (error) {

@@ -84,3 +84,22 @@ export interface JwtPayloadData {
     role: UserRole;
     chucVu?: string;
 }
+export interface BookStockpile {
+    MASACH: string;
+    TENSACH: string;
+    TONGSACHHIENCO: number;
+}
+export interface KPICard {
+    TongSoDauSach: number;
+    TongSoSachSanCo: number;
+    SoYeuCauChoDuyet: number;
+    SoSachDangChoMuon: number;
+    SoSachQuaHanTra: number;
+}
+export interface ThongTinSach {
+    MASACH: string;
+    SOLANMUON: number;
+    TENSACH: string;
+    BIASACH: string;
+    TONGSOQUYEN: number;
+}

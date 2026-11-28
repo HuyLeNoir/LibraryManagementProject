@@ -34,20 +34,16 @@ const activeTab = ref<"docgia" | "nhanvien">("docgia");
 const apiError = ref("");
 
 const readerCredentialsSchema = z.object({
-    MADOCGIA: z.string().trim().min(1, "Vui lòng nhập mã độc giả"),
+    MADOCGIA: z.string().trim().min(1, "Vui lòng nhập mã đọc giả"),
     Password: z.string().min(1, "Vui lòng nhập mật khẩu"),
 });
-const readerSchema = toTypedSchema(
-    readerCredentialsSchema,
-);
+const readerSchema = toTypedSchema(readerCredentialsSchema);
 
 const staffCredentialsSchema = z.object({
     MSNV: z.string().trim().min(1, "Vui lòng nhập mã số nhân viên"),
     Password: z.string().min(1, "Vui lòng nhập mật khẩu"),
 });
-const staffSchema = toTypedSchema(
-    staffCredentialsSchema,
-);
+const staffSchema = toTypedSchema(staffCredentialsSchema);
 
 const onReaderSubmit = async (values: unknown) => {
     apiError.value = "";
@@ -95,7 +91,7 @@ const onStaffSubmit = async (values: unknown) => {
 
                 <Tabs v-model="activeTab" class="w-full" @update:model-value="apiError = ''">
                     <TabsList class="grid w-full grid-cols-2">
-                        <TabsTrigger value="docgia">Độc giả</TabsTrigger>
+                        <TabsTrigger value="docgia">Đọc giả</TabsTrigger>
                         <TabsTrigger value="nhanvien">Nhân viên</TabsTrigger>
                     </TabsList>
 
@@ -109,7 +105,7 @@ const onStaffSubmit = async (values: unknown) => {
                         >
                             <FormField v-slot="{ componentField }" name="MADOCGIA">
                                 <FormItem>
-                                    <FormLabel>Mã độc giả</FormLabel>
+                                    <FormLabel>Mã đọc giả</FormLabel>
                                     <FormControl>
                                         <Input placeholder="VD: DG0001" v-bind="componentField" />
                                     </FormControl>
@@ -131,14 +127,8 @@ const onStaffSubmit = async (values: unknown) => {
                                 </FormItem>
                             </FormField>
 
-                            <Button
-                                type="submit"
-                                class="w-full"
-                                :disabled="isSubmitting"
-                            >
-                                {{
-                                    isSubmitting ? "Đang đăng nhập..." : "Đăng nhập độc giả"
-                                }}
+                            <Button type="submit" class="w-full" :disabled="isSubmitting">
+                                {{ isSubmitting ? "Đang đăng nhập..." : "Đăng nhập đọc giả" }}
                             </Button>
                         </Form>
                     </TabsContent>
@@ -175,14 +165,8 @@ const onStaffSubmit = async (values: unknown) => {
                                 </FormItem>
                             </FormField>
 
-                            <Button
-                                type="submit"
-                                class="w-full"
-                                :disabled="isSubmitting"
-                            >
-                                {{
-                                    isSubmitting ? "Đang đăng nhập..." : "Đăng nhập nhân viên"
-                                }}
+                            <Button type="submit" class="w-full" :disabled="isSubmitting">
+                                {{ isSubmitting ? "Đang đăng nhập..." : "Đăng nhập nhân viên" }}
                             </Button>
                         </Form>
                     </TabsContent>
@@ -193,7 +177,7 @@ const onStaffSubmit = async (values: unknown) => {
                 class="flex flex-col gap-2 border-t border-border pt-4 text-center text-sm text-muted-foreground"
             >
                 <div>
-                    Chưa có tài khoản độc giả?
+                    Chưa có tài khoản đọc giả?
                     <RouterLink
                         to="/register"
                         class="font-medium text-foreground underline underline-offset-4"

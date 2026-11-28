@@ -23,7 +23,13 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 const authStore = useAuthStore();
 const profile = ref<DocGia | null>(null);
@@ -108,8 +114,10 @@ onMounted(() => {
         <div class="mx-auto max-w-2xl space-y-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-2xl font-semibold tracking-tight">Hồ sơ độc giả</h1>
-                    <p class="text-sm text-muted-foreground">Thông tin cá nhân của bạn trên hệ thống</p>
+                    <h1 class="text-2xl font-semibold tracking-tight">Hồ sơ đọc giả</h1>
+                    <p class="text-sm text-muted-foreground">
+                        Thông tin cá nhân của bạn trên hệ thống
+                    </p>
                 </div>
                 <Button v-if="profile" variant="outline" @click="openEditDialog">
                     <Pencil class="h-4 w-4" />
@@ -141,7 +149,7 @@ onMounted(() => {
                 </CardHeader>
                 <CardContent class="grid grid-cols-1 gap-4 pt-6 text-sm sm:grid-cols-2">
                     <div>
-                        <p class="text-muted-foreground">Mã độc giả</p>
+                        <p class="text-muted-foreground">Mã đọc giả</p>
                         <p class="font-medium">{{ profile.MADOCGIA }}</p>
                     </div>
                     <div>
@@ -168,7 +176,9 @@ onMounted(() => {
             <DialogContent class="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>Cập nhật thông tin cá nhân</DialogTitle>
-                    <DialogDescription>Chỉnh sửa thông tin độc giả và lưu thay đổi.</DialogDescription>
+                    <DialogDescription
+                        >Chỉnh sửa thông tin đọc giả và lưu thay đổi.</DialogDescription
+                    >
                 </DialogHeader>
 
                 <Alert v-if="formError" variant="destructive">

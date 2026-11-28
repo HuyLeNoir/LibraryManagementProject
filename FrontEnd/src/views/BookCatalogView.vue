@@ -428,7 +428,7 @@ onMounted(() => {
                             {{ selectedBook.NGUONGOCTACGIA }}
                         </p>
                         <p>
-                            <span class="text-muted-foreground">Độc giả:</span>
+                            <span class="text-muted-foreground">Đọc giả:</span>
                             {{ authStore.displayName }} ({{ authStore.userId }})
                         </p>
                     </div>
