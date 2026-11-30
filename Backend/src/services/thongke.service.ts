@@ -4,27 +4,35 @@ import { BookStockpile, KPICard, ThongTinSach, TinhTrangMuonSach } from "../type
 
 export class ThongKeService {
     static async thongKeKPI(): Promise<KPICard> {
-        const [totalStockpile, totalBooks, pendingCount, borrowingCount, overdueCount] =
-            await Promise.all([
-                SachModel.aggregate([
-                    {
-                        $group: {
-                            _id: null, // Gom tất cả document vào 1 nhóm duy nhất
-                            tongSoQuyen: { $sum: "$SOQUYEN" }, // Dấu $ trước tên field để lấy giá trị của field đó
-                        },
+        const [
+            totalStockpile,
+            totalBooks,
+            pendingCount,
+            waitForCustomerCount,
+            borrowingCount,
+            overdueCount,
+        ] = await Promise.all([
+            SachModel.aggregate([
+                {
+                    $group: {
+                        _id: null, // Gom tất cả document vào 1 nhóm duy nhất
+                        tongSoQuyen: { $sum: "$SOQUYEN" }, // Dấu $ trước tên field để lấy giá trị của field đó
                     },
-                ]),
-                SachModel.countDocuments(),
-                TheoDoiMuonSachModel.countDocuments({ TINHTRANG: TinhTrangMuonSach.DangChoDuyet }),
-                TheoDoiMuonSachModel.countDocuments({
-                    TINHTRANG: {
-                        $in: [TinhTrangMuonSach.DangMuon, TinhTrangMuonSach.DangMuonQuaThoiHan],
-                    },
-                }),
-                TheoDoiMuonSachModel.countDocuments({
-                    TINHTRANG: TinhTrangMuonSach.DangMuonQuaThoiHan,
-                }),
-            ]);
+                },
+            ]),
+            SachModel.countDocuments(),
+            TheoDoiMuonSachModel.countDocuments({ TINHTRANG: TinhTrangMuonSach.DangChoDuyet }),
+            TheoDoiMuonSachModel.countDocuments({ TINHTRANG: TinhTrangMuonSach.ChoNhanSach }),
+            TheoDoiMuonSachModel.countDocuments({
+                TINHTRANG: {
+                    $in: [TinhTrangMuonSach.DangMuon, TinhTrangMuonSach.DangMuonQuaThoiHan],
+                },
+            }),
+
+            TheoDoiMuonSachModel.countDocuments({
+                TINHTRANG: TinhTrangMuonSach.DangMuonQuaThoiHan,
+            }),
+        ]);
 
         const tongSoQuyen = totalStockpile[0]?.tongSoQuyen ?? 0;
         return {
@@ -32,6 +40,7 @@ export class ThongKeService {
             TongSoSachSanCo: tongSoQuyen,
             SoSachDangChoMuon: borrowingCount,
             SoYeuCauChoDuyet: pendingCount,
+            SoSachDangChoNhan: waitForCustomerCount,
             SoSachQuaHanTra: overdueCount,
         };
     }
@@ -80,11 +89,11 @@ export class ThongKeService {
                 $project: {
                     _id: 0,
                     MASACH: "$_id",
-                    soLuotMuon: 1,
-                    "sach.TENSACH": 1,
-                    "sach.TACGIA": 1,
-                    "sach.BIASACH": 1,
-                    "sach.SOQUYEN": 1,
+                    SOLUOTMUON: "$soLuotMuon",
+                    TENSACH: "$sach.TENSACH",
+                    TACGIA: "$sach.TACGIA",
+                    BIASACH: "$sach.BIASACH",
+                    SOQUYEN: "$sach.SOQUYEN",
                 },
             },
         ]);

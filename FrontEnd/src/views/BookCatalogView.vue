@@ -4,7 +4,7 @@ import { useRouter } from "vue-router";
 import { AlertCircle, BookOpen, CheckCircle2, Search, ToothbrushSparkles } from "@lucide/vue";
 import { muonSachAPI, sachAPI } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getCoverUrl } from "@/lib/utils";
 import type { Pagination, Sach } from "@/types";
 import AppLayout from "@/components/common/AppLayout.vue";
 import { Button } from "@/components/ui/button";
@@ -25,11 +25,6 @@ import {
 const authStore = useAuthStore();
 const router = useRouter();
 
-const SERVER_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(
-    /\/api$/,
-    "",
-);
-
 const books = ref<Sach[]>([]);
 const latestBooks = ref<Sach[]>([]);
 const currentLimit = ref(10);
@@ -46,12 +41,6 @@ const borrowError = ref("");
 
 // Theo dõi các ảnh bị lỗi tải để hiển thị fallback gọn gàng
 const brokenImages = ref<Record<string, boolean>>({});
-
-function getCoverUrl(path?: string) {
-    if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    return `${SERVER_URL}${path.startsWith("/") ? path : `/${path}`}`;
-}
 
 function handleImageError(maSach: string) {
     brokenImages.value[maSach] = true;

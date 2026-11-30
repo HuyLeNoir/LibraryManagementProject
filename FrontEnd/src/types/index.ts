@@ -143,13 +143,14 @@ export interface KPICard {
     TongSoDauSach: number;
     TongSoSachSanCo: number;
     SoYeuCauChoDuyet: number;
+    SoSachDangChoNhan: number;
     SoSachDangChoMuon: number;
     SoSachQuaHanTra: number;
 }
 export interface ThongTinSach {
     MASACH: string;
-    SOLANMUON: number;
+    SOLUOTMUON: number;
     TENSACH: string;
     BIASACH: string;
-    TONGSOQUYEN: number;
+    SOQUYEN: number;
 }

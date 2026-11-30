@@ -7,6 +7,7 @@ import NhaXuatBanRoute from "./routes/nhaxuatban.routes.js";
 import SachRoutes from "./routes/sach.routes.js";
 import TheoDoiMuonSachRoutes from "./routes/theodoimuonsach.routes.js";
 import AuthRoutes from "./routes/auth.routes.js";
+import TongKeRoute from "./routes/thongke.routes.js";
 import path from "path";
 const app: Express = express();
 
@@ -19,7 +20,7 @@ app.use("/api/nhanvien", NhanVienRoutes);
 app.use("/api/nxb", NhaXuatBanRoute);
 app.use("/api/sach", SachRoutes);
 app.use("/api/theo-doi-muon-sach", TheoDoiMuonSachRoutes);
-
+app.use("/api/thong-ke", TongKeRoute);
 app.use(errorHandler);
 
 export default app;

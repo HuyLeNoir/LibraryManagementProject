@@ -381,6 +381,7 @@ export class TheoDoiMuonSachService {
                 {
                     new: true,
                     runValidators: true,
+                    session,
                 },
             );
 
@@ -391,7 +392,7 @@ export class TheoDoiMuonSachService {
                 );
             }
             const updatedBook = await SachModel.findOneAndUpdate(
-                { MASACH },
+                { MASACH: maSach },
                 { $inc: { SOQUYEN: 1 } },
                 {
                     new: true,
@@ -401,13 +402,13 @@ export class TheoDoiMuonSachService {
             if (!updatedBook) {
                 throw new AppError("Số lượng sách đã hết hoặc không tồn tại mã sách", 400);
             }
-            session.commitTransaction();
+            await session.commitTransaction();
             return updatedRequest;
         } catch (error) {
-            session.abortTransaction();
+            await session.abortTransaction();
             throw error;
         } finally {
-            session.endSession();
+            await session.endSession();
         }
     }
     static async receive(MADOCGIA: string, MASACH: string) {
@@ -561,14 +562,11 @@ export class TheoDoiMuonSachService {
                 TinhTrangMuonSach.DangMuon,
                 TinhTrangMuonSach.DangMuonQuaThoiHan,
             ];
-            const DangMuon = await TheoDoiMuonSachModel.findOne(
-                {
-                    MADOCGIA,
-                    MASACH,
-                    TINHTRANG: { $in: activeStatuses },
-                },
-                { session },
-            );
+            const DangMuon = await TheoDoiMuonSachModel.findOne({
+                MADOCGIA,
+                MASACH,
+                TINHTRANG: { $in: activeStatuses },
+            }).session(session);
             if (DangMuon) {
                 throw new AppError("Bạn chưa trả sách!!", 400);
             }

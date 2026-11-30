@@ -64,6 +64,14 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     return result as T;
 }
 
+// export const thongKeAPI = {
+//     getThongKeKPI: () => request<ApiResponse<KPICard>>("/thong-ke", {
+//         method: "GET"
+//     }),
+//     getThongKeTop5MuonTraSach: (period: number): => request<ApiResponse<ThongTinSach[]>>(`/thong-ke/top/${period}`, {method: "GET"}),
+//     getThongKeStockpile: ()=> request<ApiResponse<BookStockpile[]>>("/thong-ke/stockpile", {method: "GET"})
+
+// }
 export const authAPI = {
     loginDocGia: (payload: LoginDocGiaPayload) =>
         request<ApiResponse<LoginResult<DocGia>>>("/login", {
@@ -189,14 +197,15 @@ export const thongKeAPI = {
             method: "GET",
         }),
     getThongKeTop5MuonTraSach: (period: number) =>
-        request<ApiResponse<ThongTinSach>>(`/thong-ke/top-sach/${period}`, {
+        request<ApiResponse<ThongTinSach[]>>(`/thong-ke/top-sach/${period}`, {
             method: "GET",
         }),
     getThongKeStockpile: () =>
-        request<ApiResponse<BookStockpile>>(`/thong-ke/stockpile`, {
+        request<ApiResponse<BookStockpile[]>>(`/thong-ke/stockpile`, {
             method: "GET",
         }),
 };
+
 export const muonSachAPI = {
     getAll: (params?: {
         page?: number;
