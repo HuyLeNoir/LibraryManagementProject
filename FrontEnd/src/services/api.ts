@@ -200,9 +200,10 @@ export const thongKeAPI = {
         request<ApiResponse<ThongTinSach[]>>(`/thong-ke/top-sach/${period}`, {
             method: "GET",
         }),
-    getThongKeStockpile: () =>
+    getThongKeStockpile: (params?: { page?: number; limit?: number }) =>
         request<ApiResponse<BookStockpile[]>>(`/thong-ke/stockpile`, {
             method: "GET",
+            params: params,
         }),
 };
 

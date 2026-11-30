@@ -1,5 +1,6 @@
 import { SachModel } from "../models/sach.model.js";
 import { TheoDoiMuonSachModel } from "../models/theodoimuonsach.model.js";
+import { PaginatedData } from "../types/api.types.js";
 import { BookStockpile, KPICard, ThongTinSach, TinhTrangMuonSach } from "../types/types.js";
 
 export class ThongKeService {
@@ -99,52 +100,72 @@ export class ThongKeService {
         ]);
         return top5Books;
     }
-    static async thongKeStockpile(): Promise<BookStockpile[]> {
-        const booksStockpile = await SachModel.aggregate<BookStockpile>([
-            {
-                $lookup: {
-                    from: TheoDoiMuonSachModel.collection.name,
-                    let: { maSach: "$MASACH" },
-                    pipeline: [
-                        {
-                            $match: {
-                                $expr: { $eq: ["$MASACH", "$$maSach"] },
-                                // Tính tất cả phiếu đang giữ sách (đã trừ khỏi SOQUYEN)
-                                TINHTRANG: {
-                                    $in: [
-                                        TinhTrangMuonSach.DangChoDuyet,
-                                        TinhTrangMuonSach.DangMuon,
-                                        TinhTrangMuonSach.DangMuonQuaThoiHan,
-                                    ],
+    static async thongKeStockpile(
+        page = 1,
+        limit = 10,
+    ): Promise<{ data: BookStockpile[]; pagination: PaginatedData }> {
+        const safePage = Math.max(1, Number(page) || 1);
+        const safeLimit = Math.max(1, Number(limit) || 10);
+        const skip = (safePage - 1) * safeLimit;
+
+        const [total, items] = await Promise.all([
+            SachModel.countDocuments(),
+            SachModel.aggregate<BookStockpile>([
+                { $sort: { MASACH: 1 } },
+                { $skip: skip },
+                { $limit: safeLimit },
+                {
+                    $lookup: {
+                        from: TheoDoiMuonSachModel.collection.name,
+                        let: { maSach: "$MASACH" },
+                        pipeline: [
+                            {
+                                $match: {
+                                    $expr: { $eq: ["$MASACH", "$$maSach"] },
+                                    TINHTRANG: {
+                                        $in: [
+                                            TinhTrangMuonSach.DangChoDuyet,
+                                            TinhTrangMuonSach.DangMuon,
+                                            TinhTrangMuonSach.DangMuonQuaThoiHan,
+                                        ],
+                                    },
                                 },
                             },
+                            { $count: "count" },
+                        ],
+                        as: "dangGiuInfo",
+                    },
+                },
+                {
+                    $addFields: {
+                        soLuotDangMuon: {
+                            $ifNull: [{ $arrayElemAt: ["$dangGiuInfo.count", 0] }, 0],
                         },
-                        { $count: "count" },
-                    ],
-                    as: "dangGiuInfo",
-                },
-            },
-            {
-                $addFields: {
-                    soLuotDangMuon: {
-                        $ifNull: [{ $arrayElemAt: ["$dangGiuInfo.count", 0] }, 0],
                     },
                 },
-            },
-            {
-                $project: {
-                    _id: 0,
-                    MASACH: 1,
-                    TENSACH: 1,
-                    SOQUYENTRENKE: "$SOQUYEN",
-                    SOLUONGDANGMUON: "$soLuotDangMuon",
-                    TONGSACHHIENCO: {
-                        $add: [{ $ifNull: ["$SOQUYEN", 0] }, "$soLuotDangMuon"],
+                {
+                    $project: {
+                        _id: 0,
+                        MASACH: 1,
+                        TENSACH: 1,
+                        SOQUYENTRENKE: "$SOQUYEN",
+                        SOLUONGDANGMUON: "$soLuotDangMuon",
+                        TONGSACHHIENCO: {
+                            $add: [{ $ifNull: ["$SOQUYEN", 0] }, "$soLuotDangMuon"],
+                        },
                     },
                 },
-            },
-            { $sort: { MASACH: 1 } },
+            ]),
         ]);
-        return booksStockpile;
+
+        return {
+            data: items,
+            pagination: {
+                page: safePage,
+                limit: safeLimit,
+                total,
+                totalPages: Math.ceil(total / safeLimit),
+            },
+        };
     }
 }

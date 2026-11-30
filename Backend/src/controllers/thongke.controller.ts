@@ -46,20 +46,19 @@ export class ThongKeController {
     };
 
     //GET thong-ke/stockpile
-    static getThongKeStockpile = async (
-        req: Request,
-        res: Response<ApiResponse<BookStockpile[]>>,
-        next: NextFunction,
-    ): Promise<void> => {
+    static async getThongKeStockpile(req: Request, res: Response, next: NextFunction) {
         try {
-            const result = await ThongKeService.thongKeStockpile();
-            res.status(200).json({
+            const page = Number(req.query.page) || 1;
+            const limit = Number(req.query.limit) || 10;
+
+            const data = await ThongKeService.thongKeStockpile(page, limit);
+            return res.status(200).json({
                 success: true,
-                message: "Lấy chỉ số thành công",
-                data: result,
+                data: data.data,
+                pagination: data.pagination,
             });
         } catch (error) {
             next(error);
         }
-    };
+    }
 }

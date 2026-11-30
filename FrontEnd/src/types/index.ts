@@ -138,6 +138,8 @@ export interface BookStockpile {
     MASACH: string;
     TENSACH: string;
     TONGSACHHIENCO: number;
+    SOQUYENTRENKE: number;
+    SOLUONGDANGMUON: number;
 }
 export interface KPICard {
     TongSoDauSach: number;

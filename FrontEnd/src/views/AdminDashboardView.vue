@@ -35,18 +35,21 @@ import {
     type ThongTinSach,
     TinhTrangMuonSach,
     type TheoDoiMuonSach,
+    type Pagination,
 } from "@/types";
 import { muonSachAPI, thongKeAPI } from "@/services/api";
 import { getCoverUrl } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 
 // --- INTERFACES ---
 
 // --- MOCK DATA (Thay thế bằng API call từ backend của bạn) ---
 const isLoading = ref(false);
 const period = ref(30);
+const pagination = ref<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 1 });
 const kpiStats = ref<KPICard>();
-const stockpipe = ref<BookStockpile[]>();
+const stockpile = ref<BookStockpile[]>([]);
 const pendingRequests = ref<TheoDoiMuonSach[]>([]);
 
 const topBooks = ref<ThongTinSach[]>([]);
@@ -59,6 +62,15 @@ const fetchPending = async () => {
         tinhtrang: TinhTrangMuonSach.DangChoDuyet,
     });
     pendingRequests.value = res.data;
+};
+const fetchStockpile = async (page = 1) => {
+    const res = await thongKeAPI.getThongKeStockpile({
+        page,
+        limit: pagination.value.limit,
+        // keyword: keyword.value.trim() || undefined,
+    });
+    stockpile.value = res.data || [];
+    if (res.pagination) pagination.value = res.pagination;
 };
 const handleApprove = async (MADG: string, MASACH: string) => {
     await muonSachAPI.approve(MADG, MASACH);
@@ -82,11 +94,15 @@ async function fetchDashboard() {
                     tinhtrang: TinhTrangMuonSach.DangChoDuyet,
                 }),
                 thongKeAPI.getThongKeTop5MuonTraSach(period.value),
-                thongKeAPI.getThongKeStockpile(),
+                thongKeAPI.getThongKeStockpile({
+                    page: pagination.value.page,
+                    limit: pagination.value.limit,
+                }),
             ]);
         kpiStats.value = kpiStatsResponse.data;
         topBooks.value = topBooksResponse.data;
-        stockpipe.value = stockpileResponse.data;
+        stockpile.value = stockpileResponse.data;
+        if (stockpileResponse.pagination) pagination.value = stockpileResponse.pagination;
         pendingRequests.value = pendingRequestResponse.data;
     } catch (error) {
         console.error("Lỗi khi tải dữ liệu Dashboard:", error);
@@ -387,6 +403,45 @@ onMounted(() => {
                     </div>
                 </CardContent>
             </Card>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Xem tồn kho</h1>
+                <p class="text-sm text-muted-foreground">
+                    Xem tồn kho của từng đầu sách, số lượt cho mượn, số sách còn đang ở trên kệ
+                </p>
+            </div>
+            <div class="rounded-lg border border-border bg-card">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Mã sách</TableHead>
+                            <TableHead>Tên sách</TableHead>
+                            <TableHead class="text-right">Trên kệ</TableHead>
+                            <TableHead class="text-right">Đang mượn</TableHead>
+                            <TableHead class="text-right">Tổng hiện có</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        <TableRow v-if="stockpile.length === 0">
+                            <TableCell colspan="5" class="text-center text-muted-foreground py-6">
+                                Không có dữ liệu tồn kho sách
+                            </TableCell>
+                        </TableRow>
+                        <TableRow v-for="item in stockpile" :key="item.MASACH">
+                            <TableCell class="font-medium">{{ item.MASACH }}</TableCell>
+                            <TableCell>{{ item.TENSACH }}</TableCell>
+                            <TableCell class="text-right">{{ item.SOQUYENTRENKE }}</TableCell>
+                            <TableCell class="text-right">{{ item.SOLUONGDANGMUON }}</TableCell>
+                            <TableCell class="text-right font-semibold">{{
+                                item.TONGSACHHIENCO
+                            }}</TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </div>
+            <PaginationBar :pagination="pagination" @change="fetchStockpile" />
         </div>
     </div>
 </template>
