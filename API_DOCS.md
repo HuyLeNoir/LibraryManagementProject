@@ -103,6 +103,7 @@ Common status codes: `200` OK, `201` Created, `400` Bad Request (lỗi validate 
 
 - **Query params (`GET /`):** `page` (default `1`), `limit` (default `10`), `keyword` (tìm theo `MADOCGIA` hoặc `TEN`).
 - **Query params (`GET /:maDocGia/danh-sach-muon`):** `page`, `limit`, `tinhTrang` (optional, lọc theo `TinhTrangMuonSach`).
+- **Các trường trong `data` (`GET /:maDocGia/danh-sach-muon`):** Bao gồm `NGAYMUON`, `NGAYDUKIENTRA`, `NGAYTRA`, `PHIMUON`, `TIENPHAT` và `TONGTIEN` để hiển thị chi tiết phiếu mượn và hóa đơn. `TIENPHAT` và `TONGTIEN` được cập nhật khi sách được xác nhận trả.
 - **Body (`POST /`):** Giống `POST /register` (`HOLOT`, `TEN`, `NGAYSINH`, `PHAI`, `DIACHI`, `DIENTHOAI`, `PASSWORD`).
 - **Body (`PUT /:maDocGia`):** Partial của `POST /` (ít nhất 1 trường).
 

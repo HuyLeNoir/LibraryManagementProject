@@ -14,7 +14,7 @@ interface DanhSachMuon {
 export interface TheoDoiMuonSachChiTiet extends TheoDoiMuonSach {
     TENDOCGIA?: string;
     TENSACH?: string;
-    PHIMUON?: string;
+    PHIMUON?: number;
 }
 export const BORROW_CONFIG = {
     DEFAULT_BORROW_FEE: 20000, // Phí mượn mặc định (VNĐ)
@@ -246,6 +246,9 @@ export class TheoDoiMuonSachService {
                     NGAYDUKIENTRA: 1,
                     NGAYTRA: { $ifNull: ["$NGAYTRA", null] },
                     TENSACH: { $ifNull: ["$Sach_matched.TENSACH", ""] },
+                    PHIMUON: "$Sach_matched.PHIMUON",
+                    TIENPHAT: { $ifNull: ["$TIENPHAT", null] },
+                    TONGTIEN: { $ifNull: ["$TONGTIEN", null] },
                 },
             },
         ];

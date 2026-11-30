@@ -77,8 +77,8 @@ export interface TheoDoiMuonSach {
     NGAYDUKIENTRA?: string;
     TINHTRANG: TinhTrangMuonSach;
     TIENPHAT?: number | null;
-    PHIMUON: number;
-    TONGTIEN: number;
+    PHIMUON?: number | null;
+    TONGTIEN?: number | null;
 }
 
 export interface LoginResult<T = DocGia | NhanVien> {
