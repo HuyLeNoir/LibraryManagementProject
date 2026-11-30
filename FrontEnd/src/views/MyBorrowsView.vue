@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { AlertCircle, ClipboardList } from "@lucide/vue";
-import { docGiaAPI } from "@/services/api";
+import { docGiaAPI, muonSachAPI } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { TinhTrangMuonSach, type Pagination, type TheoDoiMuonSach } from "@/types";
+import {
+    TinhTrangMuonSach,
+    type BorrowConfig,
+    type Pagination,
+    type TheoDoiMuonSach,
+} from "@/types";
 import AppLayout from "@/components/common/AppLayout.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
@@ -46,8 +51,57 @@ const detailDialogOpen = ref(false);
 const selectedBorrow = ref<TheoDoiMuonSach | null>(null);
 const invoiceDialogOpen = ref(false);
 const invoiceBorrow = ref<TheoDoiMuonSach | null>(null);
+const borrowConfig = ref<BorrowConfig | null>(null);
+const isBorrowConfigLoading = ref(false);
+const borrowConfigError = ref("");
 
 const statusOptions = Object.values(TinhTrangMuonSach);
+
+const daysOverdue = computed((): number | null => {
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+    const borrow = invoiceBorrow.value;
+    if (!borrow?.NGAYDUKIENTRA || !borrow?.NGAYTRA) {
+        return null;
+    }
+
+    const dueMs = new Date(borrow.NGAYDUKIENTRA).getTime();
+    const returnMs = new Date(borrow.NGAYTRA).getTime();
+
+    if (Number.isNaN(dueMs) || Number.isNaN(returnMs)) {
+        return null;
+    }
+
+    if (returnMs <= dueMs) {
+        return 0;
+    }
+
+    return Math.ceil((returnMs - dueMs) / MS_PER_DAY);
+});
+
+const lateFeeAmount = computed(() => {
+    if (!borrowConfig.value || daysOverdue.value === null) return null;
+    return daysOverdue.value * borrowConfig.value.LATE_FEE_PER_DAY;
+});
+
+const damageCompensation = computed(() => {
+    if (!invoiceBorrow.value) return null;
+    if (invoiceBorrow.value.TINHTRANG !== TinhTrangMuonSach.SachHuHongHoacMat) return 0;
+    return invoiceBorrow.value.DONGIA ?? null;
+});
+
+const calculatedPenalty = computed(() => {
+    if (lateFeeAmount.value === null || damageCompensation.value === null) return null;
+    return lateFeeAmount.value + damageCompensation.value;
+});
+
+const hasPenaltyBreakdownMismatch = computed(() => {
+    const recordedPenalty = invoiceBorrow.value?.TIENPHAT;
+    return (
+        calculatedPenalty.value !== null &&
+        recordedPenalty != null &&
+        calculatedPenalty.value !== recordedPenalty
+    );
+});
 
 function openDetailDialog(item: TheoDoiMuonSach) {
     selectedBorrow.value = item;
@@ -86,8 +140,23 @@ async function fetchMyBorrows(page = 1) {
     }
 }
 
+async function fetchBorrowConfig() {
+    isBorrowConfigLoading.value = true;
+    borrowConfigError.value = "";
+    try {
+        const res = await muonSachAPI.getBorrowConfig();
+        borrowConfig.value = res.data;
+    } catch (error) {
+        borrowConfigError.value =
+            error instanceof Error ? error.message : "Không thể tải cấu hình phí phạt";
+    } finally {
+        isBorrowConfigLoading.value = false;
+    }
+}
+
 onMounted(() => {
     fetchMyBorrows(1);
+    fetchBorrowConfig();
 });
 </script>
 
@@ -174,7 +243,8 @@ onMounted(() => {
                                     <Button
                                         v-if="
                                             item.TINHTRANG === TinhTrangMuonSach.DaTra ||
-                                            item.TINHTRANG === TinhTrangMuonSach.TraQuaThoiHan
+                                            item.TINHTRANG === TinhTrangMuonSach.TraQuaThoiHan ||
+                                            item.TINHTRANG === TinhTrangMuonSach.SachHuHongHoacMat
                                         "
                                         variant="outline"
                                         size="xs"
@@ -198,12 +268,15 @@ onMounted(() => {
                 <DialogTitle>
                     Chi tiết phiếu mượn
                     <span v-if="selectedBorrow">
-                        ({{ selectedBorrow.MASACH }}<template v-if="selectedBorrow.TENSACH">
-                            — {{ selectedBorrow.TENSACH }}
-                        </template>)
+                        ({{ selectedBorrow.MASACH
+                        }}<template v-if="selectedBorrow.TENSACH">
+                            — {{ selectedBorrow.TENSACH }} </template
+                        >)
                     </span>
                 </DialogTitle>
-                <DialogDescription>Thông tin trạng thái và thời gian mượn trả sách.</DialogDescription>
+                <DialogDescription
+                    >Thông tin trạng thái và thời gian mượn trả sách.</DialogDescription
+                >
             </DialogHeader>
 
             <div v-if="selectedBorrow" class="space-y-4">
@@ -240,6 +313,7 @@ onMounted(() => {
                             {{ formatCurrency(selectedBorrow.PHIMUON) }}
                         </p>
                     </div>
+
                     <div class="space-y-2">
                         <Label>Tiền phạt</Label>
                         <p class="rounded-md border bg-muted/50 px-3 py-2 text-sm">
@@ -262,12 +336,15 @@ onMounted(() => {
                 <DialogTitle>
                     Chi tiết hóa đơn
                     <span v-if="invoiceBorrow">
-                        ({{ invoiceBorrow.MASACH }}<template v-if="invoiceBorrow.TENSACH">
-                            — {{ invoiceBorrow.TENSACH }}
-                        </template>)
+                        ({{ invoiceBorrow.MASACH
+                        }}<template v-if="invoiceBorrow.TENSACH">
+                            — {{ invoiceBorrow.TENSACH }} </template
+                        >)
                     </span>
                 </DialogTitle>
-                <DialogDescription>Ngày mượn trả và các khoản phí của phiếu mượn.</DialogDescription>
+                <DialogDescription
+                    >Ngày mượn trả và các khoản phí của phiếu mượn.</DialogDescription
+                >
             </DialogHeader>
 
             <div v-if="invoiceBorrow" class="space-y-4">
@@ -285,6 +362,61 @@ onMounted(() => {
                         </p>
                     </div>
                 </div>
+                <Alert v-if="borrowConfigError" variant="destructive">
+                    <AlertCircle class="h-4 w-4" />
+                    <AlertDescription>
+                        Không thể tính chi tiết phí phạt: {{ borrowConfigError }}
+                    </AlertDescription>
+                </Alert>
+                <div
+                    v-else-if="isBorrowConfigLoading"
+                    class="rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+                >
+                    Đang tải cấu hình phí phạt...
+                </div>
+                <div v-else-if="borrowConfig" class="space-y-2 rounded-md border bg-muted/50 p-3">
+                    <p class="text-sm text-muted-foreground">
+                        Tiền phạt = số ngày trễ ×
+                        {{ formatCurrency(borrowConfig.LATE_FEE_PER_DAY) }}/ngày
+                        <template
+                            v-if="invoiceBorrow.TINHTRANG === TinhTrangMuonSach.SachHuHongHoacMat"
+                        >
+                            + đơn giá sách nếu hư hỏng/mất.
+                        </template>
+                    </p>
+                    <div class="flex justify-between gap-4 text-sm">
+                        <div>
+                            <span>Phạt trả trễ</span>
+                            <p class="text-xs text-muted-foreground">
+                                {{ daysOverdue ?? "—" }} ngày ×
+                                {{ formatCurrency(borrowConfig.LATE_FEE_PER_DAY) }}/ngày
+                            </p>
+                        </div>
+                        <span class="font-medium">
+                            {{ lateFeeAmount === null ? "—" : formatCurrency(lateFeeAmount) }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between gap-4 text-sm">
+                        <span>
+                            Đền sách hư hỏng/mất
+                            <template
+                                v-if="
+                                    invoiceBorrow.TINHTRANG === TinhTrangMuonSach.SachHuHongHoacMat
+                                "
+                            >
+                            </template>
+                        </span>
+                        <span class="font-medium">
+                            {{
+                                damageCompensation === null
+                                    ? "—"
+                                    : damageCompensation === 0
+                                      ? "Không phát sinh"
+                                      : formatCurrency(damageCompensation)
+                            }}
+                        </span>
+                    </div>
+                </div>
                 <div class="divide-y rounded-md border">
                     <div class="flex justify-between gap-4 px-3 py-2 text-sm">
                         <span class="text-muted-foreground">Phí mượn</span>
@@ -297,7 +429,7 @@ onMounted(() => {
                         </span>
                     </div>
                     <div class="flex justify-between gap-4 px-3 py-2 text-sm">
-                        <span class="text-muted-foreground">Tiền phạt</span>
+                        <span class="text-muted-foreground">Tổng tiền phạt</span>
                         <span class="font-medium">
                             {{
                                 invoiceBorrow.TIENPHAT == null
@@ -317,6 +449,13 @@ onMounted(() => {
                         </span>
                     </div>
                 </div>
+                <Alert v-if="hasPenaltyBreakdownMismatch" variant="destructive">
+                    <AlertCircle class="h-4 w-4" />
+                    <AlertDescription>
+                        Chi tiết tiền phạt không khớp với số tiền đã ghi nhận trên phiếu. Vui lòng
+                        liên hệ thủ thư để xác minh.
+                    </AlertDescription>
+                </Alert>
             </div>
 
             <DialogFooter>

@@ -58,6 +58,7 @@ export enum TinhTrangMuonSach {
     DangMuonQuaThoiHan = "Đang mượn quá thời hạn cho phép",
     DaTra = "Đã trả",
     TraQuaThoiHan = "Trả quá thời hạn",
+    SachHuHongHoacMat = "Sách bị hư hỏng hoặc làm mất",
 }
 export interface TheoDoiMuonSach extends Timestamps {
     _id?: string; //fuick this

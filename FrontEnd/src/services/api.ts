@@ -1,6 +1,7 @@
 import type {
     ApiResponse,
     BookStockpile,
+    BorrowConfig,
     CreateDocGiaPayload,
     CreateMuonSachPayload,
     CreateNhanVienPayload,
@@ -208,6 +209,10 @@ export const thongKeAPI = {
 };
 
 export const muonSachAPI = {
+    getBorrowConfig: () =>
+        request<ApiResponse<BorrowConfig>>("/theo-doi-muon-sach/borrow-config", {
+            method: "GET",
+        }),
     getAll: (params?: {
         page?: number;
         limit?: number;

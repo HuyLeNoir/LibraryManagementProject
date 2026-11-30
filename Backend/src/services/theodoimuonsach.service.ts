@@ -15,6 +15,7 @@ export interface TheoDoiMuonSachChiTiet extends TheoDoiMuonSach {
     TENDOCGIA?: string;
     TENSACH?: string;
     PHIMUON?: number;
+    DONGIA?: number;
 }
 export const BORROW_CONFIG = {
     DEFAULT_BORROW_FEE: 20000, // Phí mượn mặc định (VNĐ)
@@ -247,6 +248,7 @@ export class TheoDoiMuonSachService {
                     NGAYTRA: { $ifNull: ["$NGAYTRA", null] },
                     TENSACH: { $ifNull: ["$Sach_matched.TENSACH", ""] },
                     PHIMUON: "$Sach_matched.PHIMUON",
+                    DONGIA: "$Sach_matched.DONGIA",
                     TIENPHAT: { $ifNull: ["$TIENPHAT", null] },
                     TONGTIEN: { $ifNull: ["$TONGTIEN", null] },
                 },
@@ -337,35 +339,209 @@ export class TheoDoiMuonSachService {
                 }, // Hoặc trạng thái chờ nhận sách
                 NGAYDUKIENTRA: { $lt: now },
             },
-            {
-                $set: {
-                    TINHTRANG: TinhTrangMuonSach.DangMuonQuaThoiHan,
-                    TIENPHAT: {
-                        $multiply: [
-                            {
-                                $max: [
-                                    0,
-                                    {
-                                        $ceil: {
-                                            $divide: [
-                                                { $subtract: [now, "$NGAYDUKIENTRA"] },
-                                                1000 * 60 * 60 * 24,
-                                            ],
+            [
+                {
+                    $set: {
+                        TINHTRANG: TinhTrangMuonSach.DangMuonQuaThoiHan,
+                        TIENPHAT: {
+                            $multiply: [
+                                {
+                                    $max: [
+                                        0,
+                                        {
+                                            $ceil: {
+                                                $divide: [
+                                                    { $subtract: [now, "$NGAYDUKIENTRA"] },
+                                                    1000 * 60 * 60 * 24,
+                                                ],
+                                            },
                                         },
-                                    },
-                                ],
-                            },
-                            BORROW_CONFIG.LATE_FEE_PER_DAY,
-                        ],
+                                    ],
+                                },
+                                BORROW_CONFIG.LATE_FEE_PER_DAY,
+                            ],
+                        },
                     },
                 },
-            },
+            ],
+            { updatePipeline: true },
         );
         if (result.modifiedCount > 0) {
             console.log(
                 `[CronJob] Đã tự động set ${result.modifiedCount} phiếu mượn đang quá hạn trả.`,
             );
         }
+    }
+    //DEPRECATED
+    static async autoApprove(): Promise<{ approvedCount: number; eligibleReaders: string[] }> {
+        const now = new Date();
+        const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+        // 1. Lấy danh sách MADOCGIA đang có phiếu chờ duyệt
+        const pendingReaderIds = await TheoDoiMuonSachModel.distinct("MADOCGIA", {
+            TINHTRANG: TinhTrangMuonSach.DangChoDuyet,
+        });
+
+        if (pendingReaderIds.length === 0) {
+            return { approvedCount: 0, eligibleReaders: [] };
+        }
+
+        // 2. Gom nhóm lịch sử mượn của các độc giả này để lọc người đủ điều kiện
+        const eligibleStats = await TheoDoiMuonSachModel.aggregate<{ _id: string }>([
+            {
+                $match: {
+                    MADOCGIA: { $in: pendingReaderIds },
+                },
+            },
+            {
+                $group: {
+                    _id: "$MADOCGIA",
+                    // Đếm tổng số sách đã trả thành công (đúng hạn + quá hạn trước đó)
+                    totalReturned: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $in: [
+                                        "$TINHTRANG",
+                                        [TinhTrangMuonSach.DaTra, TinhTrangMuonSach.TraQuaThoiHan],
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    // Đếm số vi phạm quá hạn trong 1 tháng gần nhất
+                    recentOverdueCount: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $or: [
+                                        // Đã trả trễ HOẶC làm hư/mất sách trong 30 ngày qua
+                                        {
+                                            $and: [
+                                                {
+                                                    $in: [
+                                                        "$TINHTRANG",
+                                                        [
+                                                            TinhTrangMuonSach.TraQuaThoiHan,
+                                                            TinhTrangMuonSach.SachHuHongHoacMat,
+                                                        ],
+                                                    ],
+                                                },
+                                                { $gte: ["$NGAYTRA", oneMonthAgo] },
+                                            ],
+                                        },
+                                        // Đang mượn sách quá thời hạn
+                                        {
+                                            $eq: [
+                                                "$TINHTRANG",
+
+                                                TinhTrangMuonSach.DangMuonQuaThoiHan,
+                                            ],
+                                        },
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                },
+            },
+            {
+                $match: {
+                    totalReturned: { $gte: 3 },
+                    recentOverdueCount: 0,
+                },
+            },
+        ]);
+
+        const eligibleReaders = eligibleStats.map((item) => item._id);
+
+        if (eligibleReaders.length === 0) {
+            return { approvedCount: 0, eligibleReaders: [] };
+        }
+        const updateResult = await TheoDoiMuonSachModel.updateMany(
+            {
+                MADOCGIA: { $in: eligibleReaders },
+                TINHTRANG: TinhTrangMuonSach.DangChoDuyet,
+            },
+            {
+                $set: {
+                    TINHTRANG: TinhTrangMuonSach.ChoNhanSach,
+                    NGAYDUYET: now,
+                },
+            },
+        );
+        console.log(`Đã tự động duyệt ${updateResult.modifiedCount}`);
+        return {
+            approvedCount: updateResult.modifiedCount,
+            eligibleReaders,
+        };
+    }
+    private static async isEligibleForAutoApprove(
+        MADOCGIA: string,
+        session: mongoose.ClientSession,
+    ): Promise<boolean> {
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+        const [stats] = await TheoDoiMuonSachModel.aggregate<{
+            soSachDaTra: number;
+            soLoiTrong1Thang: number;
+        }>([
+            { $match: { MADOCGIA } },
+            {
+                $group: {
+                    _id: null,
+                    // Tổng số sách đã trả (cả đúng hạn và quá hạn) >= 3
+                    soSachDaTra: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $in: [
+                                        "$TINHTRANG",
+                                        [TinhTrangMuonSach.DaTra, TinhTrangMuonSach.TraQuaThoiHan],
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    // Số lỗi trong 1 tháng = trả trễ + làm hư hỏng/mất
+                    soLoiTrong1Thang: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        {
+                                            $in: [
+                                                "$TINHTRANG",
+                                                [
+                                                    TinhTrangMuonSach.TraQuaThoiHan,
+                                                    TinhTrangMuonSach.SachHuHongHoacMat,
+                                                ],
+                                            ],
+                                        },
+                                        { $gte: ["$NGAYTRA", oneMonthAgo] },
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                },
+            },
+        ]).session(session);
+
+        if (!stats) {
+            return false; // Độc giả mới chưa có lịch sử mượn trả
+        }
+
+        return stats.soSachDaTra >= 3 && stats.soLoiTrong1Thang < 3;
     }
     //transaction: done
     static async approve(MADOCGIA: string, MASACH: string) {
@@ -525,13 +701,23 @@ export class TheoDoiMuonSachService {
 
             const phiMuon = sach.PHIMUON ?? BORROW_CONFIG.DEFAULT_BORROW_FEE;
             const NGAYDUKIENTRA = current.NGAYDUKIENTRA as Date;
-            const isQuaHan = NGAYTRA.getTime() > NGAYDUKIENTRA.getTime();
+            let newState = "";
+            if (MatOrHong) {
+                newState = TinhTrangMuonSach.SachHuHongHoacMat;
+            } else {
+                newState =
+                    NGAYTRA.getTime() > NGAYDUKIENTRA.getTime()
+                        ? TinhTrangMuonSach.TraQuaThoiHan
+                        : TinhTrangMuonSach.DaTra;
+            }
+
             const donGia = Number(current.DONGIA ?? 0);
             const tienPhat = MatOrHong
                 ? donGia +
                   calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA, BORROW_CONFIG.LATE_FEE_PER_DAY)
                 : calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA, BORROW_CONFIG.LATE_FEE_PER_DAY);
             const tongTien = phiMuon + tienPhat;
+
             const updated = await TheoDoiMuonSachModel.findOneAndUpdate(
                 {
                     _id: current._id,
@@ -539,9 +725,7 @@ export class TheoDoiMuonSachService {
                 },
                 {
                     $set: {
-                        TINHTRANG: isQuaHan
-                            ? TinhTrangMuonSach.TraQuaThoiHan
-                            : TinhTrangMuonSach.DaTra,
+                        TINHTRANG: newState,
                         TIENPHAT: tienPhat,
                         TONGTIEN: tongTien,
                         NGAYTRA,
@@ -609,49 +793,73 @@ export class TheoDoiMuonSachService {
                 TinhTrangMuonSach.DangMuon,
                 TinhTrangMuonSach.DangMuonQuaThoiHan,
             ];
-            const DangMuon = await TheoDoiMuonSachModel.findOne({
+
+            // 1. Chặn nếu đang giữ sách quá hạn bất kỳ HOẶC đang mượn/chờ cuốn này
+            const blockedRecord = await TheoDoiMuonSachModel.findOne({
                 MADOCGIA,
-                MASACH,
-                TINHTRANG: { $in: activeStatuses },
+                $or: [
+                    { TINHTRANG: TinhTrangMuonSach.DangMuonQuaThoiHan },
+                    { MASACH, TINHTRANG: { $in: activeStatuses } },
+                ],
             }).session(session);
-            if (DangMuon) {
-                throw new AppError("Bạn chưa trả sách!!", 400);
+
+            if (blockedRecord) {
+                if (blockedRecord.TINHTRANG === TinhTrangMuonSach.DangMuonQuaThoiHan) {
+                    throw new AppError(
+                        "Bạn đang có sách mượn quá hạn, vui lòng trả sách trước khi mượn thêm!",
+                        400,
+                    );
+                }
+                throw new AppError("Bạn chưa trả sách này!", 400);
             }
+
+            // 2. Kiểm tra điều kiện tự động duyệt ngay lập tức
+            const canAutoApprove = await TheoDoiMuonSachService.isEligibleForAutoApprove(
+                MADOCGIA,
+                session,
+            );
+            const now = new Date();
+
+            // 3. Tạo phiếu mượn với trạng thái tương ứng
             const [created] = await TheoDoiMuonSachModel.create(
                 [
                     {
                         MADOCGIA,
                         MASACH,
-                        TINHTRANG: TinhTrangMuonSach.DangChoDuyet,
-                        NGAYTAOYEUCAU: new Date(),
+                        TINHTRANG: canAutoApprove
+                            ? TinhTrangMuonSach.ChoNhanSach
+                            : TinhTrangMuonSach.DangChoDuyet,
+                        NGAYTAOYEUCAU: now,
+                        ...(canAutoApprove ? { NGAYDUYET: now } : {}),
                     },
                 ],
                 { session },
             );
+
+            // 4. Trừ số lượng sách trong kho
             const updateSach = await SachModel.findOneAndUpdate(
                 { MASACH, SOQUYEN: { $gt: 0 } },
-                {
-                    $inc: { SOQUYEN: -1 },
-                },
+                { $inc: { SOQUYEN: -1 } },
                 {
                     new: true,
                     runValidators: true,
                     session,
                 },
             );
+
             if (!updateSach) {
-                throw new AppError("Có lỗi khi cập nhật số lượng sách", 400);
+                throw new AppError("Sách đã hết hoặc không tồn tại mã sách", 400);
             }
+
             await session.commitTransaction();
             return TheoDoiMuonSachService.toTheoDoiMuonSachDTO(created);
         } catch (error) {
             await session.abortTransaction();
             throw error;
         } finally {
-            session.endSession();
+            await session.endSession();
         }
-    }
-    //DEPRECATED
+    } //DEPRECATED
     static async getExpired(page = 1, limit = 10, keyword: string): Promise<DanhSachMuon | null> {
         const skip = (page - 1) * limit;
         const conditions: Record<string, unknown>[] = [];

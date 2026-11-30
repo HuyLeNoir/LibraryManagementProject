@@ -189,6 +189,7 @@ Common status codes: `200` OK, `201` Created, `400` Bad Request (lỗi validate 
 
 | Method   | Path                 | Access               | Mô tả                                 |
 | -------- | -------------------- | -------------------- | ------------------------------------- |
+| `GET`    | `/borrow-config`     | Public               | Lấy cấu hình phí mượn và phí phạt trễ |
 | `GET`    | `/`                  | `nhanvien`           | Lấy danh sách phiếu mượn (phân trang) |
 | `POST`   | `/`                  | `docgia`, `nhanvien` | Tạo yêu cầu mượn sách (trừ `SOQUYEN`) |
 | `GET`    | `/:maDocGia/:maSach` | `nhanvien`, `docgia` | Lấy chi tiết phiếu mượn               |
@@ -201,6 +202,7 @@ Common status codes: `200` OK, `201` Created, `400` Bad Request (lỗi validate 
 
 - **Query params (`GET /`):** `page`, `limit`, `keyword` (tìm theo `MASACH`, `MADOCGIA`, `TENSACH`, `TENDOCGIA`), `tinhTrang` (lọc theo `TinhTrangMuonSach`).
 - **Query params (`PUT /:maDocGia/:maSach/return`):** `huhong_matsach` (`true` nếu sách hư hỏng/mất, `false` nếu sách toàn vẹn).
+- **Response `data` (`GET /borrow-config`):** `DEFAULT_BORROW_FEE`, `LATE_FEE_PER_DAY`, `MAX_BORROW_DAYS`.
 - **Body (`POST /`):**
     ```json
     {

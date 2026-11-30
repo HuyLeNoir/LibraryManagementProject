@@ -5,7 +5,7 @@ import { AlertCircle, BookOpen, CheckCircle2, Search } from "@lucide/vue";
 import { muonSachAPI, sachAPI } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import { formatCurrency, getCoverUrl } from "@/lib/utils";
-import type { Sach } from "@/types";
+import type { BorrowConfig, Sach } from "@/types";
 import AppLayout from "@/components/common/AppLayout.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,9 @@ const borrowDialogOpen = ref(false);
 const selectedBook = ref<Sach | null>(null);
 const isBorrowing = ref(false);
 const borrowError = ref("");
+const borrowConfig = ref<BorrowConfig | null>(null);
+const isBorrowConfigLoading = ref(true);
+const borrowConfigError = ref("");
 
 // Theo dõi các ảnh bị lỗi tải để hiển thị fallback gọn gàng
 const brokenImages = ref<Record<string, boolean>>({});
@@ -73,6 +76,20 @@ async function fetchBooks(page = 1) {
     }
 }
 
+async function fetchBorrowConfig() {
+    isBorrowConfigLoading.value = true;
+    borrowConfigError.value = "";
+    try {
+        const res = await muonSachAPI.getBorrowConfig();
+        borrowConfig.value = res.data;
+    } catch (error) {
+        borrowConfigError.value =
+            error instanceof Error ? error.message : "Không thể tải quy định mượn sách";
+    } finally {
+        isBorrowConfigLoading.value = false;
+    }
+}
+
 function handleSearch() {
     fetchBooks(1);
 }
@@ -88,7 +105,7 @@ function openBorrowDialog(book: Sach) {
 }
 
 async function confirmBorrow() {
-    if (!selectedBook.value || !authStore.userId) return;
+    if (!selectedBook.value || !authStore.userId || !borrowConfig.value) return;
     isBorrowing.value = true;
     borrowError.value = "";
     successMessage.value = "";
@@ -110,6 +127,7 @@ async function confirmBorrow() {
 
 onMounted(() => {
     fetchBooks(1);
+    fetchBorrowConfig();
 });
 </script>
 
@@ -189,6 +207,12 @@ onMounted(() => {
                                 Đơn giá:
                                 <span class="font-medium text-foreground">
                                     {{ formatCurrency(book.DONGIA) }}
+                                </span>
+                            </p>
+                            <p>
+                                Phí mượn:
+                                <span class="font-medium text-foreground">
+                                    {{ formatCurrency(book.PHIMUON) }}
                                 </span>
                             </p>
                         </CardContent>
@@ -341,6 +365,12 @@ onMounted(() => {
                                     {{ formatCurrency(book.DONGIA) }}
                                 </span>
                             </p>
+                            <p>
+                                Phí mượn:
+                                <span class="font-medium text-foreground">
+                                    {{ formatCurrency(book.PHIMUON) }}
+                                </span>
+                            </p>
                         </CardContent>
                     </div>
 
@@ -416,11 +446,45 @@ onMounted(() => {
                             <span class="text-muted-foreground">Tác giả:</span>
                             {{ selectedBook.NGUONGOCTACGIA }}
                         </p>
-                        <p>
-                            <span class="text-muted-foreground">Đọc giả:</span>
-                            {{ authStore.displayName }} ({{ authStore.userId }})
-                        </p>
                     </div>
+                </div>
+
+                <Alert v-if="borrowConfigError" variant="destructive">
+                    <AlertCircle class="h-4 w-4" />
+                    <AlertDescription>{{ borrowConfigError }}</AlertDescription>
+                </Alert>
+                <div
+                    v-else-if="isBorrowConfigLoading"
+                    class="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground"
+                >
+                    Đang tải quy định mượn sách...
+                </div>
+                <div
+                    v-else-if="borrowConfig && selectedBook"
+                    class="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm"
+                >
+                    <p class="flex justify-between gap-3">
+                        <span class="text-muted-foreground">Phí mượn</span>
+                        <span class="font-medium text-foreground">
+                            {{
+                                formatCurrency(
+                                    selectedBook.PHIMUON ?? borrowConfig.DEFAULT_BORROW_FEE,
+                                )
+                            }}
+                        </span>
+                    </p>
+                    <p>
+                        Phạt trả trễ:
+                        <span class="font-medium text-foreground">
+                            {{ formatCurrency(borrowConfig.LATE_FEE_PER_DAY) }}/ngày
+                        </span>
+                    </p>
+                    <p class="text-destructive">
+                        Nếu làm mất hoặc hư hỏng sách, bạn phải đền số tiền bằng đơn giá quyển sách:
+                        <span class="font-semibold">
+                            {{ formatCurrency(selectedBook.DONGIA) }}
+                        </span>
+                    </p>
                 </div>
 
                 <Alert v-if="borrowError" variant="destructive">
@@ -437,7 +501,11 @@ onMounted(() => {
                     >
                         Hủy
                     </Button>
-                    <Button type="button" :disabled="isBorrowing" @click="confirmBorrow">
+                    <Button
+                        type="button"
+                        :disabled="isBorrowing || isBorrowConfigLoading || !borrowConfig"
+                        @click="confirmBorrow"
+                    >
                         {{ isBorrowing ? "Đang gửi..." : "Xác nhận mượn" }}
                     </Button>
                 </DialogFooter>

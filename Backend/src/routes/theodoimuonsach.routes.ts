@@ -3,6 +3,8 @@ import { authenticate, authorize } from "../middlewares/auth.middleware.js";
 import { TheoDoiMuonSachController } from "../controllers/theodoimuonsach.controller.js";
 const router = Router();
 //api/theo-doi-muon-sach/
+router.get("/borrow-config", TheoDoiMuonSachController.getBorrowConfig);
+
 router
     .route("/")
     .get(authenticate, authorize(["nhanvien"]), TheoDoiMuonSachController.GetAll)

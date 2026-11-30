@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { ApiResponse } from "../types/api.types.js";
 import { AppError } from "../utils/appError.js";
 import {
+    BORROW_CONFIG,
     TheoDoiMuonSachService,
     TheoDoiMuonSachChiTiet,
 } from "../services/theodoimuonsach.service.js";
@@ -10,6 +11,17 @@ import { TheoDoiMuonSach, TinhTrangMuonSach } from "../types/types.js";
 import { isEnumValue } from "../utils/utils.js";
 
 export class TheoDoiMuonSachController {
+    static getBorrowConfig(
+        _req: Request,
+        res: Response<ApiResponse<typeof BORROW_CONFIG>>,
+    ): void {
+        res.status(200).json({
+            success: true,
+            message: "Lấy cấu hình mượn sách thành công",
+            data: BORROW_CONFIG,
+        });
+    }
+
     // GET /api/theo-doi-muon-sach
     static async GetAll(
         req: Request<

@@ -33,6 +33,12 @@ export interface Sach {
     TENNXB?: string;
 }
 
+export interface BorrowConfig {
+    DEFAULT_BORROW_FEE: number;
+    LATE_FEE_PER_DAY: number;
+    MAX_BORROW_DAYS: number;
+}
+
 export interface DocGia {
     MADOCGIA: string;
     HOLOT: string;
@@ -60,6 +66,7 @@ export const TinhTrangMuonSach = {
     DaTra: "Đã trả",
     TuChoi: "Từ chối cho mượn",
     TraQuaThoiHan: "Trả quá thời hạn",
+    SachHuHongHoacMat: "Sách bị hư hỏng hoặc làm mất",
 } as const;
 
 export type TinhTrangMuonSach = (typeof TinhTrangMuonSach)[keyof typeof TinhTrangMuonSach];
@@ -79,6 +86,7 @@ export interface TheoDoiMuonSach {
     TIENPHAT?: number | null;
     PHIMUON?: number | null;
     TONGTIEN?: number | null;
+    DONGIA?: number;
 }
 
 export interface LoginResult<T = DocGia | NhanVien> {
