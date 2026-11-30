@@ -18,6 +18,7 @@ export interface Sach extends Timestamps {
     _id?: string;
     MASACH: string;
     TENSACH: string;
+    PHIMUON: number;
     DONGIA: number;
     BIASACH?: string;
     SOQUYEN: number;
@@ -69,6 +70,7 @@ export interface TheoDoiMuonSach extends Timestamps {
     NGAYDUKIENTRA?: string | Date; //untill the request get approved
     TINHTRANG: TinhTrangMuonSach; //every request should have status
     TIENPHAT?: number;
+    TONGTIEN?: number;
 }
 export type UserRole = "nhanvien" | "docgia";
 

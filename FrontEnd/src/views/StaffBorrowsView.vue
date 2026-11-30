@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 
-import { AlertCircle, ClipboardList, Pencil, Search, Trash2 } from "@lucide/vue";
+import { AlertCircle, ClipboardList, Search, Trash2 } from "@lucide/vue";
 import { muonSachAPI } from "@/services/api";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { TinhTrangMuonSach, type Pagination, type TheoDoiMuonSach } from "@/types";
-import StaffLayout from "@/components/common/StaffLayout.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
@@ -21,6 +20,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
@@ -91,9 +91,52 @@ function toDateInput(value?: string | null): string {
 const detailDialogOpen = ref(false);
 const selectedBorrow = ref<TheoDoiMuonSach | null>(null);
 
+const returnDialogOpen = ref(false);
+const returningBorrow = ref<TheoDoiMuonSach | null>(null);
+const returnCondition = ref("false");
+const returnDialogDate = ref(new Date());
+const isReturning = ref(false);
+const returnErrorMessage = ref("");
+
+const invoiceDialogOpen = ref(false);
+const invoiceBorrow = ref<TheoDoiMuonSach | null>(null);
+
 function openDetailDialog(item: TheoDoiMuonSach) {
     selectedBorrow.value = item;
     detailDialogOpen.value = true;
+}
+
+function openReturnDialog(item: TheoDoiMuonSach) {
+    returningBorrow.value = item;
+    returnCondition.value = "false";
+    returnDialogDate.value = new Date();
+    returnErrorMessage.value = "";
+    returnDialogOpen.value = true;
+}
+
+async function confirmReturn() {
+    if (!returningBorrow.value) return;
+    isReturning.value = true;
+    returnErrorMessage.value = "";
+    try {
+        await muonSachAPI.return(
+            returningBorrow.value.MADOCGIA,
+            returningBorrow.value.MASACH,
+            returnCondition.value === "true",
+        );
+        returnDialogOpen.value = false;
+        await fetchBorrows(pagination.value.page);
+    } catch (error) {
+        returnErrorMessage.value =
+            error instanceof Error ? error.message : "Xác nhận trả sách thất bại";
+    } finally {
+        isReturning.value = false;
+    }
+}
+
+function openInvoiceDialog(item: TheoDoiMuonSach) {
+    invoiceBorrow.value = item;
+    invoiceDialogOpen.value = true;
 }
 
 function openDeleteDialog(item: TheoDoiMuonSach) {
@@ -189,6 +232,7 @@ onMounted(() => {
                         <TableHead>Ngày mượn</TableHead>
                         <TableHead>Ngày trả</TableHead>
                         <TableHead>Trạng thái</TableHead>
+                        <TableHead>Chi tiết</TableHead>
                         <TableHead class="text-right">Thao tác</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -211,9 +255,27 @@ onMounted(() => {
                             </div>
                         </TableCell>
                         <TableCell>{{ formatDate(item.NGAYMUON) }}</TableCell>
-                        <TableCell>{{ formatDate(item.NGAYTRA) }}</TableCell>
+                        <TableCell>{{ formatDate(item.NGAYDUKIENTRA) }}</TableCell>
                         <TableCell>
                             <StatusBadge :status="item.TINHTRANG" />
+                        </TableCell>
+                        <TableCell>
+                            <div class="flex flex-wrap gap-1">
+                                <Button variant="outline" size="xs" @click="openDetailDialog(item)">
+                                    Xem chi tiết
+                                </Button>
+                                <Button
+                                    v-if="
+                                        item.TINHTRANG === TinhTrangMuonSach.DaTra ||
+                                        item.TINHTRANG === TinhTrangMuonSach.TraQuaThoiHan
+                                    "
+                                    variant="outline"
+                                    size="xs"
+                                    @click="openInvoiceDialog(item)"
+                                >
+                                    Hóa đơn
+                                </Button>
+                            </div>
                         </TableCell>
                         <TableCell class="text-right">
                             <div class="flex justify-end items-center gap-1">
@@ -269,12 +331,7 @@ onMounted(() => {
                                         item.TINHTRANG == TinhTrangMuonSach.DangMuonQuaThoiHan
                                     "
                                     variant="outline"
-                                    @click="
-                                        () => {
-                                            muonSachAPI.return(item.MADOCGIA, item.MASACH);
-                                            fetchBorrows(1);
-                                        }
-                                    "
+                                    @click="openReturnDialog(item)"
                                     size="xs"
                                 >
                                     Xác nhận đã trả sách
@@ -365,6 +422,134 @@ onMounted(() => {
 
             <DialogFooter>
                 <Button type="button" variant="outline" @click="detailDialogOpen = false">
+                    Đóng
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+    <Dialog v-model:open="returnDialogOpen">
+        <DialogContent class="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>Xác nhận trả sách</DialogTitle>
+                <DialogDescription>
+                    Kiểm tra thông tin mượn và tình trạng sách trước khi xác nhận.
+                </DialogDescription>
+            </DialogHeader>
+
+            <div v-if="returningBorrow" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="space-y-2">
+                        <Label>Ngày mượn</Label>
+                        <Input
+                            type="date"
+                            readonly
+                            class="pointer-events-none bg-muted/50 focus-visible:ring-0"
+                            :model-value="toDateInput(returningBorrow.NGAYMUON)"
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <Label>Ngày dự kiến trả</Label>
+                        <Input
+                            type="date"
+                            readonly
+                            class="pointer-events-none bg-muted/50 focus-visible:ring-0"
+                            :model-value="toDateInput(returningBorrow.NGAYDUKIENTRA)"
+                        />
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <Label>Ngày trả</Label>
+                    <p class="rounded-md border bg-muted/50 px-3 py-2 text-sm">
+                        {{ formatDate(returnDialogDate) }}
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <Label>Tình trạng sách</Label>
+                    <Select v-model="returnCondition">
+                        <SelectTrigger>
+                            <SelectValue placeholder="Chọn tình trạng sách" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="false">Sách toàn vẹn</SelectItem>
+                            <SelectItem value="true">Hư hỏng, mất</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <Alert v-if="returnErrorMessage" variant="destructive">
+                    <AlertCircle class="h-4 w-4" />
+                    <AlertDescription>{{ returnErrorMessage }}</AlertDescription>
+                </Alert>
+            </div>
+
+            <DialogFooter>
+                <Button
+                    type="button"
+                    variant="outline"
+                    :disabled="isReturning"
+                    @click="returnDialogOpen = false"
+                >
+                    Hủy
+                </Button>
+                <Button type="button" :disabled="isReturning" @click="confirmReturn">
+                    {{ isReturning ? "Đang xác nhận..." : "Xác nhận" }}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+    <Dialog v-model:open="invoiceDialogOpen">
+        <DialogContent class="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>
+                    Chi tiết hóa đơn
+                    <span v-if="invoiceBorrow">
+                        ({{ invoiceBorrow.MADOCGIA }} - {{ invoiceBorrow.MASACH }})
+                    </span>
+                </DialogTitle>
+                <DialogDescription
+                    >Thông tin ngày mượn, ngày trả và các khoản phí.</DialogDescription
+                >
+            </DialogHeader>
+
+            <div v-if="invoiceBorrow" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="space-y-1">
+                        <Label>Ngày mượn</Label>
+                        <p class="rounded-md border bg-muted/50 px-3 py-2 text-sm">
+                            {{ formatDate(invoiceBorrow.NGAYMUON) }}
+                        </p>
+                    </div>
+                    <div class="space-y-1">
+                        <Label>Ngày trả</Label>
+                        <p class="rounded-md border bg-muted/50 px-3 py-2 text-sm">
+                            {{ formatDate(invoiceBorrow.NGAYTRA) }}
+                        </p>
+                    </div>
+                </div>
+                <div class="divide-y rounded-md border">
+                    <div class="flex justify-between gap-4 px-3 py-2 text-sm">
+                        <span class="text-muted-foreground">Phí mượn</span>
+                        <span class="font-medium">
+                            {{ formatCurrency(invoiceBorrow.PHIMUON) }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between gap-4 px-3 py-2 text-sm">
+                        <span class="text-muted-foreground">Tiền phạt</span>
+                        <span class="font-medium">
+                            {{ formatCurrency(invoiceBorrow.TIENPHAT || 0) }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between gap-4 px-3 py-2 text-sm font-semibold">
+                        <span>Tổng</span>
+                        <span>{{ formatCurrency(invoiceBorrow.TONGTIEN || 0) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <DialogFooter>
+                <Button type="button" variant="outline" @click="invoiceDialogOpen = false">
                     Đóng
                 </Button>
             </DialogFooter>

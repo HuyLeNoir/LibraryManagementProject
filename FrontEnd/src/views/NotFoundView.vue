@@ -2,6 +2,8 @@
 import { RouterLink } from "vue-router";
 import { FileQuestion } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/stores/auth";
+const auth = useAuthStore();
 </script>
 
 <template>
@@ -17,7 +19,10 @@ import { Button } from "@/components/ui/button";
         <p class="mt-2 max-w-md text-sm text-muted-foreground">
             Đường dẫn bạn truy cập không tồn tại hoặc đã bị di chuyển.
         </p>
-        <Button class="mt-6" as-child>
+        <Button v-if="auth.isStaff" class="mt-6" as-child>
+            <RouterLink to="/staff/dashboard">Về Dashboard</RouterLink>
+        </Button>
+        <Button v-else class="mt-6" as-child>
             <RouterLink to="/books">Về danh mục sách</RouterLink>
         </Button>
     </div>

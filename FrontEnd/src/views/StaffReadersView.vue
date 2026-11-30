@@ -7,7 +7,6 @@ import { AlertCircle, Pencil, Plus, Search, Trash2, Users } from "@lucide/vue";
 import { docGiaAPI } from "@/services/api";
 import { formatDate } from "@/lib/utils";
 import type { DocGia, Pagination } from "@/types";
-import StaffLayout from "@/components/common/StaffLayout.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { Button } from "@/components/ui/button";

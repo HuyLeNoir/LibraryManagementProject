@@ -243,14 +243,23 @@ export class TheoDoiMuonSachController {
     }
     // PUT /api/muon-sach/:maDocGia/:maSach/return
     static async returnBook(
-        req: Request<{ maDocGia: string; maSach: string }>,
+        req: Request<
+            { maDocGia: string; maSach: string },
+            unknown,
+            unknown,
+            { huhong_matsach?: string }
+        >,
         res: Response,
         next: NextFunction,
     ): Promise<void> {
         try {
             const { maDocGia, maSach } = req.params;
-            const data = TheoDoiMuonSachController.parseToUpdateMuonSachPayload(req.body);
-            const updated = await TheoDoiMuonSachService.update(maDocGia, maSach, data);
+            const isHuHongMatSach = req.query.huhong_matsach === "true";
+            const updated = await TheoDoiMuonSachService.confirmReturnBook(
+                maDocGia,
+                maSach,
+                isHuHongMatSach,
+            );
 
             res.status(200).json({
                 success: true,
@@ -260,8 +269,7 @@ export class TheoDoiMuonSachController {
         } catch (error) {
             next(error);
         }
-    }
-    // DELETE /api/muon-sach/:maDocGia/:maSach
+    } // DELETE /api/muon-sach/:maDocGia/:maSach
     static async delete(
         req: Request<{ maDocGia: string; maSach: string }>,
         res: Response,

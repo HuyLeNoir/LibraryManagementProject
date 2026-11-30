@@ -7,7 +7,6 @@ import { AlertCircle, BookOpen, Pencil, Plus, Search, Trash2 } from "@lucide/vue
 import { nxbAPI, sachAPI } from "@/services/api";
 import { formatCurrency } from "@/lib/utils";
 import type { NhaXuatBan, Pagination, Sach } from "@/types";
-import AppLayout from "@/components/common/AppLayout.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { Button } from "@/components/ui/button";
@@ -38,7 +37,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import StaffLayout from "@/components/common/StaffLayout.vue";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const books = ref<Sach[]>([]);
@@ -73,6 +71,8 @@ const bookSchema = computed(() => {
             TENSACH: z.string().trim().min(1, "Vui lòng nhập tên sách"),
             BIASACH: isEditing.value ? fileSchema.optional() : fileSchema,
             DONGIA: z.coerce.number().min(0, "Đơn giá không được âm"),
+            PHIMUON: z.coerce.number().min(0, "Phí mượn không được âm").default(20000),
+
             SOQUYEN: z.coerce
                 .number()
                 .int("Số quyển phải là số nguyên")
@@ -135,6 +135,7 @@ function openCreateDialog() {
             MASACH: "",
             TENSACH: "",
             DONGIA: 0,
+            PHIMUON: 0,
             SOQUYEN: 1,
             NAMXUATBAN: new Date().getFullYear(),
             MANXB: publishers.value[0]?.MANXB || "",
@@ -152,6 +153,7 @@ function openEditDialog(book: Sach) {
             MASACH: book.MASACH,
             TENSACH: book.TENSACH,
             DONGIA: book.DONGIA,
+            PHIMUON: book.PHIMUON,
             SOQUYEN: book.SOQUYEN,
             NAMXUATBAN: book.NAMXUATBAN,
             MANXB: book.MANXB,
@@ -170,6 +172,7 @@ const onSubmit = handleSubmit(async (values) => {
         formData.append("MASACH", values.MASACH);
         formData.append("TENSACH", values.TENSACH);
         formData.append("DONGIA", String(values.DONGIA));
+        formData.append("PHIMUON", String(values.PHIMUON));
         formData.append("SOQUYEN", String(values.SOQUYEN));
         formData.append("NAMXUATBAN", String(values.NAMXUATBAN));
         formData.append("MANXB", values.MANXB);
@@ -399,7 +402,7 @@ onMounted(() => {
                     </FormItem>
                 </FormField>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
                     <FormField v-slot="{ componentField }" name="DONGIA">
                         <FormItem>
                             <FormLabel>Đơn giá</FormLabel>
@@ -409,7 +412,15 @@ onMounted(() => {
                             <FormMessage />
                         </FormItem>
                     </FormField>
-
+                    <FormField v-slot="{ componentField }" name="PHIMUON">
+                        <FormItem>
+                            <FormLabel>Phí mượn</FormLabel>
+                            <FormControl>
+                                <Input type="number" min="0" v-bind="componentField" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
                     <FormField v-slot="{ componentField }" name="SOQUYEN">
                         <FormItem>
                             <FormLabel>Số quyển</FormLabel>
@@ -419,7 +430,6 @@ onMounted(() => {
                             <FormMessage />
                         </FormItem>
                     </FormField>
-
                     <FormField v-slot="{ componentField }" name="NAMXUATBAN">
                         <FormItem>
                             <FormLabel>Năm xuất bản</FormLabel>

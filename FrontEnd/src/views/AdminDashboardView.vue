@@ -331,7 +331,7 @@ onMounted(() => {
                         <CardDescription> Xếp hạng dựa trên tổng số lượt mượn/trả </CardDescription>
                     </div>
                     <Button variant="outline" size="sm" as-child>
-                        <router-link to="/admin/books"
+                        <router-link to="/staff/books"
                             >Kho sách
                             <ArrowUpRight class="h-3.5 w-3.5" />
                         </router-link>

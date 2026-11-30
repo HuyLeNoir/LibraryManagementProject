@@ -27,7 +27,6 @@ import {
     SidebarMenuItem,
     SidebarInset,
     SidebarTrigger,
-    useSidebar,
     SidebarProvider,
 } from "@/components/ui/sidebar";
 const authStore = useAuthStore();
@@ -79,7 +78,7 @@ function handleLogout() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" as-child>
-                            <RouterLink :to="authStore.isStaff ? '/staff/books' : '/books'">
+                            <RouterLink :to="authStore.isStaff ? '/staff/dashboard' : '/books'">
                                 <div
                                     class="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"
                                 >

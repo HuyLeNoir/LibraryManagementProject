@@ -192,9 +192,14 @@ Common status codes: `200` OK, `201` Created, `400` Bad Request (lỗi validate 
 | `POST`   | `/`                  | `docgia`, `nhanvien` | Tạo yêu cầu mượn sách (trừ `SOQUYEN`) |
 | `GET`    | `/:maDocGia/:maSach` | `nhanvien`, `docgia` | Lấy chi tiết phiếu mượn               |
 | `PUT`    | `/:maDocGia/:maSach` | `nhanvien`           | Cập nhật thông tin phiếu mượn         |
+| `PUT`    | `/:maDocGia/:maSach/approve` | `nhanvien` | Duyệt phiếu mượn                      |
+| `PUT`    | `/:maDocGia/:maSach/reject`  | `nhanvien` | Từ chối phiếu mượn                    |
+| `PUT`    | `/:maDocGia/:maSach/receive` | `nhanvien` | Xác nhận đã nhận sách                 |
+| `PUT`    | `/:maDocGia/:maSach/return`  | `nhanvien` | Xác nhận trả sách                     |
 | `DELETE` | `/:maDocGia/:maSach` | `nhanvien`           | Xóa phiếu mượn                        |
 
 - **Query params (`GET /`):** `page`, `limit`, `keyword` (tìm theo `MASACH`, `MADOCGIA`, `TENSACH`, `TENDOCGIA`), `tinhTrang` (lọc theo `TinhTrangMuonSach`).
+- **Query params (`PUT /:maDocGia/:maSach/return`):** `huhong_matsach` (`true` nếu sách hư hỏng/mất, `false` nếu sách toàn vẹn).
 - **Body (`POST /`):**
     ```json
     {

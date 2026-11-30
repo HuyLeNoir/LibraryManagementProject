@@ -6,7 +6,6 @@ import * as z from "zod";
 import { AlertCircle, Building2, Pencil, Plus, Search, Trash2 } from "@lucide/vue";
 import { nxbAPI } from "@/services/api";
 import type { NhaXuatBan, Pagination } from "@/types";
-import StaffLayout from "@/components/common/StaffLayout.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { Button } from "@/components/ui/button";

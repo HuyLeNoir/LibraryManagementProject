@@ -24,6 +24,7 @@ export interface Sach {
     MASACH: string;
     TENSACH: string;
     DONGIA: number;
+    PHIMUON: number;
     BIASACH: string;
     SOQUYEN: number;
     NAMXUATBAN: number;
@@ -63,6 +64,7 @@ export const TinhTrangMuonSach = {
 
 export type TinhTrangMuonSach = (typeof TinhTrangMuonSach)[keyof typeof TinhTrangMuonSach];
 
+//DAY THAUC TE LA THEO DOI MUON SACH CHI TIET
 export interface TheoDoiMuonSach {
     MADOCGIA: string;
     MASACH: string;
@@ -75,6 +77,8 @@ export interface TheoDoiMuonSach {
     NGAYDUKIENTRA?: string;
     TINHTRANG: TinhTrangMuonSach;
     TIENPHAT?: number | null;
+    PHIMUON: number;
+    TONGTIEN: number;
 }
 
 export interface LoginResult<T = DocGia | NhanVien> {

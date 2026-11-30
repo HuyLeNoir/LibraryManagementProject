@@ -76,6 +76,8 @@ export class SachController {
             const payload = {
                 ...req.body,
                 ...(req.body.DONGIA !== undefined ? { DONGIA: Number(req.body.DONGIA) } : {}),
+                ...(req.body.PHIMUON !== undefined ? { PHIMUON: Number(req.body.PHIMUON) } : {}),
+
                 ...(req.body.SOQUYEN !== undefined ? { SOQUYEN: Number(req.body.SOQUYEN) } : {}),
                 ...(req.body.NAMXUATBAN !== undefined
                     ? { NAMXUATBAN: Number(req.body.NAMXUATBAN) }

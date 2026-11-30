@@ -243,9 +243,10 @@ export const muonSachAPI = {
         request<ApiResponse<TheoDoiMuonSach>>(`/theo-doi-muon-sach/${maDocGia}/${maSach}/receive`, {
             method: "PUT",
         }),
-    return: (maDocGia: string, maSach: string) =>
+    return: (maDocGia: string, maSach: string, isDamagedOrLost: boolean) =>
         request<ApiResponse<TheoDoiMuonSach>>(`/theo-doi-muon-sach/${maDocGia}/${maSach}/return`, {
             method: "PUT",
+            params: { huhong_matsach: isDamagedOrLost },
         }),
     delete: (maDocGia: string, maSach: string) =>
         request<ApiResponse<TheoDoiMuonSach>>(`/theo-doi-muon-sach/${maDocGia}/${maSach}`, {

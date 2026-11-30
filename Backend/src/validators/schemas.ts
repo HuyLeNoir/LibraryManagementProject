@@ -93,6 +93,11 @@ export const createSachSchema = z.object({
     MASACH: z.string({ error: "Vui lòng nhập mã sách" }).trim().min(1, "Vui lòng nhập mã sách"),
     TENSACH: z.string({ error: "Vui lòng nhập tên sách" }).trim().min(1, "Vui lòng nhập tên sách"),
     DONGIA: z.coerce.number({ error: "Đơn giá phải là số" }).min(0, "Đơn giá không được âm"),
+    PHIMUON: z.coerce
+        .number({ error: "Phí mượn phải là số" })
+        .min(0, "Phí mượn không được âm")
+        .default(20000),
+
     BIASACH: z.string({ error: "Không thấy đường dẫn bìa sách" }).trim(),
     SOQUYEN: z.coerce
         .number({ error: "Số quyển phải là số" })

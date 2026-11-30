@@ -14,6 +14,7 @@ const theodoimuonsachSchema = new Schema<ITheoDoiMuonSachDocument>(
         NGAYDUKIENTRA: { type: Date },
         TINHTRANG: { type: String, required: true },
         TIENPHAT: { type: Number },
+        TONGTIEN: { type: Number },
     },
     { timestamps: true },
 );

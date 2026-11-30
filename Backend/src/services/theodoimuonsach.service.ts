@@ -14,8 +14,13 @@ interface DanhSachMuon {
 export interface TheoDoiMuonSachChiTiet extends TheoDoiMuonSach {
     TENDOCGIA?: string;
     TENSACH?: string;
+    PHIMUON?: string;
 }
-
+export const BORROW_CONFIG = {
+    DEFAULT_BORROW_FEE: 20000, // Phí mượn mặc định (VNĐ)
+    LATE_FEE_PER_DAY: 5000, // Phạt trễ hạn mỗi ngày (VNĐ)
+    MAX_BORROW_DAYS: 7,
+} as const;
 export class TheoDoiMuonSachService {
     static async getAll(
         page = 1,
@@ -87,9 +92,15 @@ export class TheoDoiMuonSachService {
                             },
                         },
                     },
+                    PHIMUON: "$SACH_MATCHED.PHIMUON",
                     NGAYMUON: 1,
                     NGAYTRA: { $ifNull: ["$NGAYTRA", null] },
                     TINHTRANG: 1,
+                    NGAYDUKIENTRA: 1,
+                    NGAYTAOYEUCAU: 1,
+                    TONGTIEN: 1,
+                    TIENPHAT: 1,
+
                     createdAt: 1,
                 },
             },
@@ -315,12 +326,35 @@ export class TheoDoiMuonSachService {
         const now = new Date();
         const result = await TheoDoiMuonSachModel.updateMany(
             {
-                TINHTRANG: TinhTrangMuonSach.DangMuon, // Hoặc trạng thái chờ nhận sách
+                TINHTRANG: {
+                    $in: [
+                        TinhTrangMuonSach.DangMuon,
+                        TinhTrangMuonSach.DangMuonQuaThoiHan, // Cập nhật luôn tiền phạt mỗi ngày cho các phiếu đã quá hạn từ trước
+                    ],
+                }, // Hoặc trạng thái chờ nhận sách
                 NGAYDUKIENTRA: { $lt: now },
             },
             {
                 $set: {
                     TINHTRANG: TinhTrangMuonSach.DangMuonQuaThoiHan,
+                    TIENPHAT: {
+                        $multiply: [
+                            {
+                                $max: [
+                                    0,
+                                    {
+                                        $ceil: {
+                                            $divide: [
+                                                { $subtract: [now, "$NGAYDUKIENTRA"] },
+                                                1000 * 60 * 60 * 24,
+                                            ],
+                                        },
+                                    },
+                                ],
+                            },
+                            BORROW_CONFIG.LATE_FEE_PER_DAY,
+                        ],
+                    },
                 },
             },
         );
@@ -447,45 +481,54 @@ export class TheoDoiMuonSachService {
     static async confirmReturnBook(MADOCGIA: string, MASACH: string, MatOrHong: boolean) {
         const NGAYTRA = new Date();
         const allowedStatuses = [TinhTrangMuonSach.DangMuon, TinhTrangMuonSach.DangMuonQuaThoiHan];
-        const [current] = await TheoDoiMuonSachModel.aggregate([
-            { $match: { MADOCGIA, MASACH, TINHTRANG: { $in: allowedStatuses } } },
-            {
-                $lookup: {
-                    from: SachModel.collection.name,
-                    localField: "MASACH",
-                    foreignField: "MASACH",
-                    as: "matched_sach",
-                },
-            },
-            {
-                $unwind: {
-                    path: "$matched_sach",
-                    preserveNullAndEmptyArrays: true,
-                },
-            },
-            {
-                $project: {
-                    MASACH: 1,
-                    NGAYDUKIENTRA: 1,
-                    DONGIA: "$matched_sach.DONGIA",
-                },
-            },
-        ]);
-        if (!current) {
-            throw new AppError("Không tìm thấy mã đọc giả và mã sách", 404);
-        }
-        if (!current.NGAYDUKIENTRA) {
-            throw new AppError("Phiếu mượn chưa có ngày dự kiến trả", 400);
-        }
-        const NGAYDUKIENTRA = current.NGAYDUKIENTRA as Date;
-        const isQuaHan = NGAYTRA.getTime() > NGAYDUKIENTRA.getTime();
-        const donGia = Number(current.DONGIA ?? 0);
-        const tienPhat = MatOrHong
-            ? donGia + calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA)
-            : calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA);
+
         const session = await mongoose.startSession();
         session.startTransaction();
         try {
+            const [current] = await TheoDoiMuonSachModel.aggregate([
+                { $match: { MADOCGIA, MASACH, TINHTRANG: { $in: allowedStatuses } } },
+                {
+                    $lookup: {
+                        from: SachModel.collection.name,
+                        localField: "MASACH",
+                        foreignField: "MASACH",
+                        as: "matched_sach",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$matched_sach",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+                {
+                    $project: {
+                        MASACH: 1,
+                        NGAYDUKIENTRA: 1,
+                        DONGIA: "$matched_sach.DONGIA",
+                    },
+                },
+            ]);
+            if (!current) {
+                throw new AppError("Không tìm thấy mã đọc giả và mã sách", 404);
+            }
+            if (!current.NGAYDUKIENTRA) {
+                throw new AppError("Phiếu mượn chưa có ngày dự kiến trả", 400);
+            }
+            const sach = await SachModel.findOne({ MASACH: current.MASACH }).session(session);
+            if (!sach) {
+                throw new AppError("Không tìm thấy thông tin sách", 404);
+            }
+
+            const phiMuon = sach.PHIMUON ?? BORROW_CONFIG.DEFAULT_BORROW_FEE;
+            const NGAYDUKIENTRA = current.NGAYDUKIENTRA as Date;
+            const isQuaHan = NGAYTRA.getTime() > NGAYDUKIENTRA.getTime();
+            const donGia = Number(current.DONGIA ?? 0);
+            const tienPhat = MatOrHong
+                ? donGia +
+                  calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA, BORROW_CONFIG.LATE_FEE_PER_DAY)
+                : calculateOverdueFee(NGAYDUKIENTRA, NGAYTRA, BORROW_CONFIG.LATE_FEE_PER_DAY);
+            const tongTien = phiMuon + tienPhat;
             const updated = await TheoDoiMuonSachModel.findOneAndUpdate(
                 {
                     _id: current._id,
@@ -497,6 +540,7 @@ export class TheoDoiMuonSachService {
                             ? TinhTrangMuonSach.TraQuaThoiHan
                             : TinhTrangMuonSach.DaTra,
                         TIENPHAT: tienPhat,
+                        TONGTIEN: tongTien,
                         NGAYTRA,
                     },
                 },

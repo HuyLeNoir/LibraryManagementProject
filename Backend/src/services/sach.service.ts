@@ -41,6 +41,7 @@ export class SachService {
             MANXB: doc.MANXB,
             NGUONGOCTACGIA: doc.NGUONGOCTACGIA,
             TENNXB: doc.nxbInfo?.TENNXB ?? "",
+            PHIMUON: doc.PHIMUON,
         };
     }
     private static toSach(doc: ISachDocument): Sach {
@@ -53,6 +54,7 @@ export class SachService {
             NAMXUATBAN: doc.NAMXUATBAN,
             MANXB: doc.MANXB,
             NGUONGOCTACGIA: doc.NGUONGOCTACGIA,
+            PHIMUON: doc.PHIMUON,
         };
     }
     private static buildNxbLookupStages() {
