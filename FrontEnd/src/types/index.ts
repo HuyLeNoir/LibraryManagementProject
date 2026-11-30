@@ -47,6 +47,7 @@ export interface DocGia {
     PHAI: string;
     DIACHI: string;
     DIENTHOAI: string;
+    PASSWORD?: string;
 }
 
 export interface NhanVien {

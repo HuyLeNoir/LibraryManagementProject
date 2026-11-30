@@ -48,6 +48,12 @@ const profileSchema = toTypedSchema(
         PHAI: z.string().min(1, "Vui lòng chọn phái"),
         DIACHI: z.string().trim().min(1, "Vui lòng nhập địa chỉ"),
         DIENTHOAI: z.string().trim().min(1, "Vui lòng nhập số điện thoại"),
+        PASSWORD: z
+            .string()
+            .trim()
+            .min(6, "Mật khẩu phải có ít nhất 6 ký tự")
+            .optional()
+            .or(z.literal("")),
     }),
 );
 
@@ -84,6 +90,7 @@ function openEditDialog() {
             PHAI: profile.value.PHAI,
             DIACHI: profile.value.DIACHI,
             DIENTHOAI: profile.value.DIENTHOAI,
+            PASSWORD: profile.value.PASSWORD,
         },
     });
     editDialogOpen.value = true;
@@ -254,6 +261,15 @@ onMounted(() => {
                             <FormLabel>Địa chỉ</FormLabel>
                             <FormControl>
                                 <Input v-bind="componentField" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    </FormField>
+                    <FormField v-slot="{ componentField }" name="PASSWORD">
+                        <FormItem>
+                            <FormLabel>Mật khẩu</FormLabel>
+                            <FormControl>
+                                <Input placeholder="Mật khẩu 6 chữ số" v-bind="componentField" />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
