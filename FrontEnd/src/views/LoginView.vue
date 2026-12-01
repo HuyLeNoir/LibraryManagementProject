@@ -1,3 +1,4 @@
+<!-- TODO: Login with SDT instead of MADG -->
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";

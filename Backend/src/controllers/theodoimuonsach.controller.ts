@@ -11,10 +11,7 @@ import { TheoDoiMuonSach, TinhTrangMuonSach } from "../types/types.js";
 import { isEnumValue } from "../utils/utils.js";
 
 export class TheoDoiMuonSachController {
-    static getBorrowConfig(
-        _req: Request,
-        res: Response<ApiResponse<typeof BORROW_CONFIG>>,
-    ): void {
+    static getBorrowConfig(_req: Request, res: Response<ApiResponse<typeof BORROW_CONFIG>>): void {
         res.status(200).json({
             success: true,
             message: "Lấy cấu hình mượn sách thành công",
@@ -53,30 +50,6 @@ export class TheoDoiMuonSachController {
                 message: "Lấy danh sách theo dõi mượn sách thành công",
                 data: result.DS_Muon,
                 pagination: result.pagination,
-            });
-        } catch (error) {
-            next(error);
-        }
-    }
-
-    // GET /api/theo-doi-muon-sach/
-    static async GetExpired(
-        req: Request<{}, {}, {}, { page?: string; limit?: string; keyword?: string }>,
-        res: Response<ApiResponse<TheoDoiMuonSachChiTiet[]>>,
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            const keyword = typeof req.query.keyword === "string" ? req.query.keyword.trim() : "";
-            const page = parseInt(req.query.page as string, 10) || 1;
-            const limit = parseInt(req.query.limit as string, 10) || 10;
-
-            const result = await TheoDoiMuonSachService.getExpired(page, limit, keyword);
-
-            res.status(200).json({
-                success: true,
-                message: "Lấy danh sách mượn sách trễ hạn thành công",
-                data: result?.DS_Muon ?? [],
-                pagination: result?.pagination,
             });
         } catch (error) {
             next(error);

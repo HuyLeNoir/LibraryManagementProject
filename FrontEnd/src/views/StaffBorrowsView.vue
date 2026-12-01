@@ -295,7 +295,7 @@ onMounted(() => {
                         <TableHead>Đọc giả</TableHead>
                         <TableHead>Sách</TableHead>
                         <TableHead>Ngày mượn</TableHead>
-                        <TableHead>Ngày trả</TableHead>
+                        <TableHead>Ngày trả dự kiến</TableHead>
                         <TableHead>Trạng thái</TableHead>
                         <TableHead>Chi tiết</TableHead>
                         <TableHead class="text-right">Thao tác</TableHead>
@@ -393,7 +393,7 @@ onMounted(() => {
                                     "
                                     size="xs"
                                 >
-                                    Xác nhận đã nhận sách
+                                    Xác nhận đã giao sách
                                 </Button>
                                 <Button
                                     class="cursor-pointer"
