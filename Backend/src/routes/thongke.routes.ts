@@ -6,6 +6,11 @@ const router = Router();
 // /thong-ke/
 router.route("/").get(authenticate, authorize(["nhanvien"]), ThongKeController.getThongKeKPI);
 
+// /thong-ke/doanh-thu-theo-thang
+router
+    .route("/doanh-thu-theo-thang")
+    .get(authenticate, authorize(["nhanvien"]), ThongKeController.getThongKeDoanhThuTheoThang);
+
 // /thong-ke/:period
 router
     .route("/top-sach/:period")

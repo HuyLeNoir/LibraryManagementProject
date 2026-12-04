@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import {
+    BarElement,
+    CategoryScale,
+    Chart,
+    Legend,
+    LinearScale,
+    Tooltip,
+    type ChartData,
+    type ChartOptions,
+} from "chart.js";
+import { Bar } from "vue-chartjs";
 import {
     BookOpen,
     Clock,
@@ -32,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import {
     type KPICard,
     type BookStockpile,
+    type DoanhThuTheoThang,
     type ThongTinSach,
     TinhTrangMuonSach,
     type TheoDoiMuonSach,
@@ -41,6 +53,9 @@ import { muonSachAPI, thongKeAPI } from "@/services/api";
 import { getCoverUrl } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import PaginationBar from "@/components/common/PaginationBar.vue";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+Chart.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 // --- INTERFACES ---
 
@@ -53,6 +68,79 @@ const stockpile = ref<BookStockpile[]>([]);
 const pendingRequests = ref<TheoDoiMuonSach[]>([]);
 
 const topBooks = ref<ThongTinSach[]>([]);
+const revenueData = ref<DoanhThuTheoThang[]>([]);
+const isRevenueLoading = ref(false);
+const revenueError = ref("");
+
+const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: "VND",
+        maximumFractionDigits: 0,
+    }).format(amount);
+
+const chartColor =
+    getComputedStyle(document.documentElement).getPropertyValue("--chart-2").trim() || "#222222";
+const mutedColor =
+    getComputedStyle(document.documentElement).getPropertyValue("--muted-foreground").trim() ||
+    "#737373";
+const borderColor =
+    getComputedStyle(document.documentElement).getPropertyValue("--border").trim() || "#e5e5e5";
+
+const revenueChartData = computed<ChartData<"bar", number[], string>>(() => ({
+    labels: revenueData.value.map(({ NAM, THANG }) => `${String(THANG).padStart(2, "0")}/${NAM}`),
+    datasets: [
+        {
+            label: "Doanh thu",
+            data: revenueData.value.map(({ DOANHTHU }) => DOANHTHU),
+            backgroundColor: chartColor,
+            borderRadius: 4,
+            maxBarThickness: 36,
+        },
+    ],
+}));
+
+const revenueChartOptions: ChartOptions<"bar"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: { display: false },
+        tooltip: {
+            callbacks: {
+                label: (context) => ` ${formatCurrency(context.parsed.y ?? 0)}`,
+            },
+        },
+    },
+    scales: {
+        x: {
+            grid: { display: false },
+            ticks: { color: mutedColor },
+        },
+        y: {
+            beginAtZero: true,
+            grid: { color: borderColor },
+            ticks: {
+                color: mutedColor,
+                callback: (value) =>
+                    new Intl.NumberFormat("vi-VN", { notation: "compact" }).format(Number(value)),
+            },
+        },
+    },
+};
+
+const fetchRevenue = async () => {
+    isRevenueLoading.value = true;
+    revenueError.value = "";
+    try {
+        const response = await thongKeAPI.getThongKeDoanhThuTheoThang();
+        revenueData.value = response.data;
+    } catch (error) {
+        revenueError.value =
+            error instanceof Error ? error.message : "Không thể tải dữ liệu doanh thu.";
+    } finally {
+        isRevenueLoading.value = false;
+    }
+};
 
 // --- HANDLERS ---
 const fetchPending = async () => {
@@ -112,6 +200,7 @@ async function fetchDashboard() {
 }
 onMounted(() => {
     fetchDashboard();
+    fetchRevenue();
 });
 </script>
 
@@ -185,9 +274,7 @@ onMounted(() => {
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">{{ kpiStats?.SoSachDangChoNhan }}</div>
-                    <p class="text-xs text-muted-foreground">
-                        Tự động huỷ nếu khách không đến nhận sách trong vòng 24h
-                    </p>
+                    <p class="text-xs text-muted-foreground">Huỷ nếu không nhận sách trong 24h</p>
                 </CardContent>
                 <CardFooter>
                     <Button size="xs" variant="outline">
@@ -241,7 +328,39 @@ onMounted(() => {
                 </CardFooter>
             </Card>
         </div>
-
+        <Card>
+            <CardHeader>
+                <CardTitle>Doanh thu theo tháng</CardTitle>
+                <CardDescription>Tổng doanh thu trong 12 tháng gần nhất</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div
+                    v-if="isRevenueLoading"
+                    class="flex h-72 items-center justify-center text-sm text-muted-foreground"
+                    role="status"
+                >
+                    Đang tải thống kê doanh thu...
+                </div>
+                <Alert v-else-if="revenueError" variant="destructive">
+                    <AlertCircle class="h-4 w-4" />
+                    <AlertDescription>{{ revenueError }}</AlertDescription>
+                </Alert>
+                <div
+                    v-else-if="revenueData.length === 0"
+                    class="flex h-72 items-center justify-center text-sm text-muted-foreground"
+                >
+                    Chưa có dữ liệu doanh thu trong 12 tháng gần nhất.
+                </div>
+                <div v-else class="h-72 w-full">
+                    <Bar
+                        :data="revenueChartData"
+                        :options="revenueChartOptions"
+                        role="img"
+                        aria-label="Biểu đồ doanh thu theo tháng trong 12 tháng gần nhất"
+                    />
+                </div>
+            </CardContent>
+        </Card>
         <!-- HÀNG 2: 2 CỘT (TOP 5 CHỜ DUYỆT & TOP 5 SÁCH MƯỢN NHIỀU) -->
         <div class="grid gap-6 lg:grid-cols-12">
             <!-- Cột trái (7 phần): Top 5 yêu cầu mượn đang chờ duyệt -->
@@ -405,41 +524,105 @@ onMounted(() => {
             </Card>
         </div>
 
-        <div class="space-y-6">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight">Xem tồn kho</h1>
-                <p class="text-sm text-muted-foreground">
-                    Xem tồn kho của từng đầu sách, số lượt cho mượn, số sách còn đang ở trên kệ
-                </p>
+        <div class="space-y-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-xl font-semibold tracking-tight">Theo dõi tồn kho</h2>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                        Số sách trên kệ, đang được mượn và tổng số hiện có.
+                    </p>
+                </div>
+                <div
+                    class="inline-flex w-fit items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground"
+                >
+                    <BookOpen class="h-4 w-4" />
+                    <span>
+                        <strong class="font-semibold text-foreground">{{
+                            stockpile.length
+                        }}</strong>
+                        đầu sách trong trang này
+                    </span>
+                </div>
             </div>
-            <div class="rounded-lg border border-border bg-card">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Mã sách</TableHead>
-                            <TableHead>Tên sách</TableHead>
-                            <TableHead class="text-right">Trên kệ</TableHead>
-                            <TableHead class="text-right">Đang mượn</TableHead>
-                            <TableHead class="text-right">Tổng hiện có</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-if="stockpile.length === 0">
-                            <TableCell colspan="5" class="text-center text-muted-foreground py-6">
-                                Không có dữ liệu tồn kho sách
-                            </TableCell>
-                        </TableRow>
-                        <TableRow v-for="item in stockpile" :key="item.MASACH">
-                            <TableCell class="font-medium">{{ item.MASACH }}</TableCell>
-                            <TableCell>{{ item.TENSACH }}</TableCell>
-                            <TableCell class="text-right">{{ item.SOQUYENTRENKE }}</TableCell>
-                            <TableCell class="text-right">{{ item.SOLUONGDANGMUON }}</TableCell>
-                            <TableCell class="text-right font-semibold">{{
-                                item.TONGSACHHIENCO
-                            }}</TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
+            <div class="overflow-hidden rounded-lg border border-border bg-card">
+                <div class="overflow-x-auto">
+                    <Table>
+                        <TableHeader>
+                            <TableRow class="bg-muted/50 hover:bg-muted/50">
+                                <TableHead
+                                    class="whitespace-nowrap text-xs font-semibold uppercase tracking-wide"
+                                >
+                                    Mã sách
+                                </TableHead>
+                                <TableHead class="text-xs font-semibold uppercase tracking-wide">
+                                    Tên sách
+                                </TableHead>
+                                <TableHead
+                                    class="whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wide"
+                                >
+                                    Trên kệ
+                                </TableHead>
+                                <TableHead
+                                    class="whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wide"
+                                >
+                                    Đang mượn
+                                </TableHead>
+                                <TableHead
+                                    class="whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wide"
+                                >
+                                    Tổng hiện có
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow v-if="stockpile.length === 0">
+                                <TableCell
+                                    colspan="5"
+                                    class="h-28 text-center text-sm text-muted-foreground"
+                                >
+                                    Không có dữ liệu tồn kho sách.
+                                </TableCell>
+                            </TableRow>
+                            <TableRow
+                                v-for="item in stockpile"
+                                :key="item.MASACH"
+                                class="transition-colors hover:bg-muted/30"
+                            >
+                                <TableCell>
+                                    <span
+                                        class="inline-flex rounded-md border border-border bg-muted/50 px-2 py-1 font-mono text-xs font-medium text-muted-foreground"
+                                    >
+                                        {{ item.MASACH }}
+                                    </span>
+                                </TableCell>
+                                <TableCell class="min-w-52 font-medium">
+                                    {{ item.TENSACH }}
+                                </TableCell>
+                                <TableCell class="text-right tabular-nums">
+                                    <span
+                                        class="inline-flex min-w-10 justify-center rounded-md bg-muted px-2 py-1 text-sm font-medium"
+                                    >
+                                        {{ item.SOQUYENTRENKE }}
+                                    </span>
+                                </TableCell>
+                                <TableCell class="text-right tabular-nums">
+                                    <span
+                                        class="inline-flex min-w-10 justify-center rounded-md bg-secondary px-2 py-1 text-sm font-medium text-secondary-foreground"
+                                    >
+                                        {{ item.SOLUONGDANGMUON }}
+                                    </span>
+                                </TableCell>
+                                <TableCell class="text-right tabular-nums">
+                                    <span
+                                        class="inline-flex min-w-10 justify-center rounded-md border border-border px-2 py-1 text-sm font-semibold"
+                                    >
+                                        {{ item.TONGSACHHIENCO }}
+                                    </span>
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                </div>
             </div>
             <PaginationBar :pagination="pagination" @change="fetchStockpile" />
         </div>

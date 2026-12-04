@@ -3,7 +3,56 @@ import { TheoDoiMuonSachModel } from "../models/theodoimuonsach.model.js";
 import { PaginatedData } from "../types/api.types.js";
 import { BookStockpile, KPICard, ThongTinSach, TinhTrangMuonSach } from "../types/types.js";
 
+export interface DoanhThuTheoThang {
+    NAM: number;
+    THANG: number;
+    DOANHTHU: number;
+}
+
 export class ThongKeService {
+    static async thongKeDoanhThuTheoThang(): Promise<DoanhThuTheoThang[]> {
+        const now = new Date();
+        const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
+        const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+        const monthlyRevenue = await TheoDoiMuonSachModel.aggregate<{
+            _id: string;
+            doanhThu: number;
+        }>([
+            {
+                $match: {
+                    NGAYTRA: { $gte: startDate, $lt: endDate },
+                    TONGTIEN: { $type: "number" },
+                },
+            },
+            {
+                $group: {
+                    _id: {
+                        $dateToString: {
+                            format: "%Y-%m",
+                            date: "$NGAYTRA",
+                            timezone: "UTC",
+                        },
+                    },
+                    doanhThu: { $sum: "$TONGTIEN" },
+                },
+            },
+        ]);
+        const revenueByMonth = new Map(
+            monthlyRevenue.map(({ _id, doanhThu }) => [_id, doanhThu]),
+        );
+
+        return Array.from({ length: 12 }, (_, index) => {
+            const month = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + index, 1));
+            const key = `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
+
+            return {
+                NAM: month.getUTCFullYear(),
+                THANG: month.getUTCMonth() + 1,
+                DOANHTHU: revenueByMonth.get(key) ?? 0,
+            };
+        });
+    }
+
     static async thongKeKPI(): Promise<KPICard> {
         const [
             totalStockpile,

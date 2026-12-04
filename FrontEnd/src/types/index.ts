@@ -162,6 +162,13 @@ export interface KPICard {
     SoSachDangChoMuon: number;
     SoSachQuaHanTra: number;
 }
+
+export interface DoanhThuTheoThang {
+    NAM: number;
+    THANG: number;
+    DOANHTHU: number;
+}
+
 export interface ThongTinSach {
     MASACH: string;
     SOLUOTMUON: number;

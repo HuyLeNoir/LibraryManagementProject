@@ -211,3 +211,13 @@ Common status codes: `200` OK, `201` Created, `400` Bad Request (lỗi validate 
     }
     ```
 - **Body (`PUT /:maDocGia/:maSach`):** Partial của `TheoDoiMuonSach` (`TINHTRANG`, `NGAYDUYET`, `NGAYMUON`, `NGAYTRA`, `NGAYDUKIENTRA`, `TIENPHAT`, ... - ít nhất 1 trường).
+
+---
+
+## 7. Thống Kê (`/api/thong-ke`)
+
+| Method | Path                    | Access     | Mô tả                                  |
+| ------ | ----------------------- | ---------- | -------------------------------------- |
+| `GET`  | `/doanh-thu-theo-thang` | `nhanvien` | Thống kê doanh thu từng tháng trong 12 tháng gần nhất |
+
+- **Response `data`:** Mảng gồm 12 phần tử, mỗi phần tử có `NAM`, `THANG` (1-12) và `DOANHTHU`. Doanh thu được tính từ tổng `TONGTIEN` của các phiếu mượn theo tháng `NGAYTRA`; tháng không phát sinh doanh thu có giá trị `0`.

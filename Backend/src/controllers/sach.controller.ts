@@ -79,6 +79,7 @@ export class SachController {
                 ...(req.body.PHIMUON !== undefined ? { PHIMUON: Number(req.body.PHIMUON) } : {}),
 
                 ...(req.body.SOQUYEN !== undefined ? { SOQUYEN: Number(req.body.SOQUYEN) } : {}),
+                ...(req.body.PHIMUON !== undefined ? { PHIMUON: Number(req.body.PHIMUON) } : {}),
                 ...(req.body.NAMXUATBAN !== undefined
                     ? { NAMXUATBAN: Number(req.body.NAMXUATBAN) }
                     : {}),

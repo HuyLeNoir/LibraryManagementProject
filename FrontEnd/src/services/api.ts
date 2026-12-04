@@ -6,6 +6,7 @@ import type {
     CreateMuonSachPayload,
     CreateNhanVienPayload,
     CreateNhaXuatBanPayload,
+    DoanhThuTheoThang,
     DocGia,
     KPICard,
     LoginDocGiaPayload,
@@ -195,6 +196,10 @@ export const nhanVienAPI = {
 export const thongKeAPI = {
     getThongKeKPI: () =>
         request<ApiResponse<KPICard>>(`/thong-ke`, {
+            method: "GET",
+        }),
+    getThongKeDoanhThuTheoThang: () =>
+        request<ApiResponse<DoanhThuTheoThang[]>>("/thong-ke/doanh-thu-theo-thang", {
             method: "GET",
         }),
     getThongKeTop5MuonTraSach: (period: number) =>

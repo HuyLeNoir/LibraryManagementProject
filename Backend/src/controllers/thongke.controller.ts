@@ -3,7 +3,26 @@ import { Request, Response, NextFunction } from "express";
 import { ApiResponse } from "../types/api.types.js";
 import { BookStockpile, KPICard, ThongTinSach } from "../types/types.js";
 import { AppError } from "../utils/appError.js";
+import type { DoanhThuTheoThang } from "../services/thongke.service.js";
 export class ThongKeController {
+    // GET thong-ke/doanh-thu-theo-thang
+    static getThongKeDoanhThuTheoThang = async (
+        req: Request,
+        res: Response<ApiResponse<DoanhThuTheoThang[]>>,
+        next: NextFunction,
+    ): Promise<void> => {
+        try {
+            const result = await ThongKeService.thongKeDoanhThuTheoThang();
+            res.status(200).json({
+                success: true,
+                message: "Lấy thống kê doanh thu thành công",
+                data: result,
+            });
+        } catch (error) {
+            next(error);
+        }
+    };
+
     // GET thong-ke/kpi
     static getThongKeKPI = async (
         req: Request,
