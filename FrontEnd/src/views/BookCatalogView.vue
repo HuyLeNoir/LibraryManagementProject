@@ -485,6 +485,12 @@ onMounted(() => {
                             {{ formatCurrency(selectedBook.DONGIA) }}
                         </span>
                     </p>
+                    <p class="text-destructive">
+                        Bạn vui lòng cọc số tiền <span class="font-semibold">
+                            {{ formatCurrency(50000) }}
+                        </span> khi đến nhận sách. Số tiền này sẽ được
+                        hoàn trả khi bạn trả sách.
+                    </p>
                 </div>
 
                 <Alert v-if="borrowError" variant="destructive">

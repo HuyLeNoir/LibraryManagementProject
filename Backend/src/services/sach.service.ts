@@ -170,6 +170,20 @@ export class SachService {
         if (!MASACH) {
             throw new AppError("Không nhận được mã sách để cập nhật", 404);
         }
+        const exist_borrows = await TheoDoiMuonSachModel.exists({
+            MASACH,
+            TINHTRANG: {
+                $in: [
+                    TinhTrangMuonSach.DangChoDuyet,
+                    TinhTrangMuonSach.ChoNhanSach,
+                    TinhTrangMuonSach.DangMuon,
+                    TinhTrangMuonSach.DangMuonQuaThoiHan,
+                ],
+            },
+        });
+        if (exist_borrows) {
+            throw new AppError("Không thể xoá sách đang có phiếu mượn", 400);
+        }
         const deletedSach = await SachModel.findOneAndDelete({ MASACH });
         if (!deletedSach) {
             throw new AppError("Không xoá được sách", 500);

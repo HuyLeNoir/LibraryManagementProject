@@ -413,14 +413,14 @@ onMounted(() => {
                                 >
                                     Xác nhận đã trả sách
                                 </Button>
-                                <Button
+                                <!-- <Button
                                     class="cursor-pointer"
                                     variant="ghost"
                                     size="icon-sm"
                                     @click="openDeleteDialog(item)"
                                 >
                                     <Trash2 class="h-4 w-4 text-destructive" />
-                                </Button>
+                                </Button> -->
                             </div>
                         </TableCell>
                     </TableRow>

@@ -274,11 +274,12 @@ export class TheoDoiMuonSachService {
         session.startTransaction();
         try {
             const expiredRecords = await TheoDoiMuonSachModel.find({
-                TINHTRANG: TinhTrangMuonSach.ChoNhanSach,
+                TINHTRANG: { $in: [TinhTrangMuonSach.ChoNhanSach, TinhTrangMuonSach.DangChoDuyet] },
                 NGAYDUYET: { $lte: twentyFourHoursAgo },
             }).session(session);
             if (expiredRecords.length === 0) {
                 await session.commitTransaction();
+                return;
             }
             const result = await TheoDoiMuonSachModel.updateMany(
                 {
@@ -290,7 +291,7 @@ export class TheoDoiMuonSachService {
                         TINHTRANG: TinhTrangMuonSach.KhongDenNhanSach,
                     },
                 },
-            );
+            ).session(session);
             if (!result) {
                 throw new AppError(
                     "Phiếu mượn đã thay đổi trạng thái hoặc không thể từ chối duyệt",
@@ -812,6 +813,17 @@ export class TheoDoiMuonSachService {
                 }
                 throw new AppError("Bạn chưa trả sách này!", 400);
             }
+            //Kiem tra so luong sách đang mượn
+            const currentBorrowCount = await TheoDoiMuonSachModel.countDocuments({
+                MADOCGIA,
+                TINHTRANG: TinhTrangMuonSach.DangMuon,
+            });
+            if (currentBorrowCount >= 3) {
+                throw new AppError(
+                    "Bạn đã mượn tối đa 3 cuốn sách, vui lòng trả sách trước khi mượn thêm!",
+                    400,
+                );
+            }
 
             // 2. Kiểm tra điều kiện tự động duyệt ngay lập tức
             const canAutoApprove = await TheoDoiMuonSachService.isEligibleForAutoApprove(
@@ -860,7 +872,6 @@ export class TheoDoiMuonSachService {
             await session.endSession();
         }
     } //DEPRECATED
-
 
     // UPDATE
     static async update(

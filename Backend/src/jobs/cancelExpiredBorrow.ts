@@ -5,7 +5,7 @@ import { TheoDoiMuonSachService } from "../services/theodoimuonsach.service.js";
 export function initCancelExpiredRequestsJob() {
     console.log("5mins cron init");
     // Chạy mỗi 15 phút một lần: '*/15 * * * *'
-    cron.schedule("*/1 * * * *", async () => {
+    cron.schedule("*/10 * * * * *", async () => {
         const [cancelResult, overdueResult] = await Promise.allSettled([
             TheoDoiMuonSachService.cancelExpired(),
             TheoDoiMuonSachService.setMuonQuaThoiHan(),
